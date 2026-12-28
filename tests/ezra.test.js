@@ -1,3 +1,4 @@
+import{sandwichBob}from'../src/ezra-weapon-vfx.js';
 import test from'node:test';import assert from'node:assert/strict';
 import{readFileSync}from'node:fs';import{createHash}from'node:crypto';
 import{Game,damageFormula}from'../src/game.js';import{CHAMPIONS,RUNTIME_CHAMPIONS}from'../src/data.js';
@@ -35,3 +36,21 @@ test('snapshots preserve current/last weapons, normal saved ammo, reload state a
 test('mobile aim, tactical range, weapon pose and bot build follow the equipped workshop weapon',()=>{const{g,p}=arena(),a=target(g,44),b=target(g,42);assert.equal(mobileAutoAim(g,p).target,b);assert.ok(dashSlidePriority(g,p,'basic'));ready(p,3);near(basicAimReach(g,p),7.2);p.state.ezraLastWeapon=2;assert.deepEqual([skillTargeting(g,p,'q').range,skillTargeting(g,p,'q').radius],[3.3,150*Math.PI/180]);assert.ok(!dashSlidePriority(g,p,'q'));g.cast(p,'q',g.input.aim);const pose=ezraWeaponPose(g,p,equipmentPose(g,p));near(pose.angle,-75*Math.PI/180);assert.equal(equippedWeapon(g,p)[0],'ezraDrill');assert.deepEqual(buildPlan(p).stats.slice(0,2),['health','reload']);assert.equal(buildPlan(p).categories[0],'survival');});
 test('encyclopedia documents exact immunity, workshop ranges and all-round reload',()=>{const stats=championReferenceStats('ezra');assert.equal(stats.health,3100);assert.equal(stats.armor,30);near(stats.speed,3.6);for(const text of[RUNTIME_CHAMPIONS.ezra.passiveText,skillReference('ezra',0).details])assert.match(text,/외부 효과로 인해 탄창이 증가 및 감소하지 않음/);assert.match(skillReference('ezra',1).cooldown,/일괄 장전 2.5초/);assert.equal(skillReference('ezra',1).ranges.length,4);assert.match(skillReference('ezra',3).ranges.at(-1).text,/반경 3/);});
 test('six approved transparent sprites are packed reproducibly with crown height and original provenance',()=>{const manifest=JSON.parse(readFileSync(new URL('../src/assets/ezra-v103.json',import.meta.url)));assert.equal(manifest.sources.length,6);for(const s of manifest.sources){const bytes=readFileSync(new URL('../src/assets/'+s.file,import.meta.url));assert.equal(createHash('sha256').update(bytes).digest('hex'),s.sha256);}for(const key of['ezra','ezraGlove','ezraHammer','ezraDrill','ezraGauntlet','ezraAxe']){const f=FRAMES[key];assert.equal(f.sheet,20);assert.equal(ATLAS_FILES[f.sheet],'ezra-v103');assert.ok(f.w>0&&f.h>0);}near(FRAMES.ezra.h-FRAMES.ezra.crownOffset,400,1);const png=decodePNG(readFileSync(new URL('../src/assets/ezra-v103.png',import.meta.url)));for(let i=3;i<png.data.length;i+=4)assert.ok(png.data[i]===0||png.data[i]===255);});
+
+test('sandwich bites track four healing ticks and the same clock on a remote client',()=>{
+ const {g,p}=arena(),client=arena().g;
+ p.hp=p.maxHp*.5;
+ assert.equal(sandwichBob(g,p),0);
+ assert.ok(g.cast(p,'a',p));
+ assert.equal(p.visuals.sandwichAt,0);
+ for(let bite=1;bite<=4;bite++){
+  advance(g,.5);
+  near(p.hp,p.maxHp*(.5+.03*bite));
+  assert.ok(sandwichBob(g,p)>0);
+  assert.ok(applySnapshot(client,new SnapshotWriter().capture(g,true),p.id));
+  near(sandwichBob(client,client.player),sandwichBob(g,p));
+ }
+ advance(g,.4);
+ assert.equal(sandwichBob(g,p),0);
+ assert.equal(p.ammo,4);
+});

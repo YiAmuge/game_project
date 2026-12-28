@@ -1,4 +1,5 @@
 export const EZRA={ammo:4,reload:2.5,reloadScale:1.5,emptyShield:.15,shieldTime:3,extraAmmoRatio:.1,qCooldown:8,rCooldown:60,rDuration:10,rArmor:35};
+export const SANDWICH={bites:4,interval:.5};
 export const EZRA_WEAPONS=[
  {name:'알라스 공방 장갑',asset:'ezraGlove',color:'#fffff0',family:'punch',style:'punch',range:3.8,damage:160,shield:.12,shieldTime:1.6,dash:3.8,length:.483,pivot:.12},
  {name:'네스터 공방 망치',asset:'ezraHammer',color:'#b66cef',family:'hammer',style:'sweep',range:2.6,rangeGrowth:1,damage:66,slowTime:2.1,hits:3,every:.3,angle:Math.PI*2,length:1.68,pivot:.18},

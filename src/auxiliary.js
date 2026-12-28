@@ -4,6 +4,7 @@ import {rectangle} from './reworks.js';
 import {cleanse} from './debuffs.js';
 import {settleBody} from './collision.js';
 import {maxLevel} from './golden-bough.js';
+import {SANDWICH} from './ezra-data.js';
 import * as Moses from './moses.js';
 import * as Jamila from './jamila.js';
 import * as Yan from './yan.js';
@@ -175,7 +176,10 @@ export function cast(g,e,p,d){
  case 'moses':
   e.channelUntil=g.time+.5;s.mosesSmoking={at:g.time};g.emitSound('breath',e,{phase:'moses-inhale'});
   g.schedule(e,.5,()=>{s.mosesAir=Moses.airCap(g,e);delete s.mosesRecovering;delete s.mosesSmoking;g.addShield(e,e.maxHp*.05,'breathe-'+e.id,5);});break;
- case 'ezra':for(let i=1;i<=4;i++)g.schedule(e,i*.5,()=>g.heal(e,e,e.maxHp*.03,false));break;
+ case 'ezra':
+  e.visuals.sandwichAt=g.time;
+  for(let i=1;i<=SANDWICH.bites;i++)g.schedule(e,i*SANDWICH.interval,()=>g.heal(e,e,e.maxHp*.03,false));
+  break;
  case 'ppui':
   for(let i=0;i<3;i++)g.schedule(e,.1*i,()=>area(g,e,e,5,70,t=>{if(i===2)g.status(t,'root',1,.3,e);}));break;
  case 'hohenheim':g.addShield(e,e.maxHp*.3,'voltage-'+e.id,3);s.voltageRate=e.maxHp*.1;break;
