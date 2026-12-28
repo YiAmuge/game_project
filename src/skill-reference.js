@@ -1,7 +1,7 @@
 import * as Buffet from './buffet.js';
 import {SOLEIL_TEXT,BOUGH_EXPANSION_TEXT,BOUGH_SKILL_SLOTS} from './bough-expansion-data.js';
 import {MAXIM} from './maxim-data.js';
-import {CHANGED_ULTIMATES,ultimateNotes,cooldown as boughCooldown} from './golden-bough.js';
+import {NEUTRALIZE,CHANGED_ULTIMATES,ultimateNotes,cooldown as boughCooldown} from './golden-bough.js';
 import * as AhabEgo from './ahab-ego.js';
 import {GASHARPOON_NAME,GASHARPOON_TEXT,GASHARPOON_SKILLS as GAS} from './ahab-ego-data.js';
 import*as Moses from'./moses.js';
@@ -20,14 +20,15 @@ import {JAMILA} from './jamila.js';
 import {SKILL_SUMMARIES} from './skill-summaries.js';
 import {SKILL_DETAILS} from './skill-details.js';
 
-const fields=[['passive','passiveText'],['basic','basicText'],['tactical','qText'],['ultimate','rText']];
+const fields=[['passive','passiveText'],['basic','basicText'],['tactical','qText'],['ultimate','rText'],['auxiliary','aText']];
+const directText={yi:"0123",faust:"2",don:"013",ryoshu:"2",meursault:"02",honglu:"2",heathcliff:"2",ishmael:"12",rodya:"2",sinclair:"01",outis:"2",gregor:"03",gubo:"02",nelly:"3",ahab:"2",queequeg:"12",starbuck:"12",dongbaek:"02",ppui:"02",alisa:"2",marton:"012",maxim:"01",nikolai:"012",yan:"0",jamila:"1",denis:"023",nosferatu:"02",buffet:'2',yanDistorted:'0'};
 const cache=new Map();
 export const number=n=>String(Number(Number(n).toFixed(4)));
 const row=(label,text)=>({label,text});
 const section=(title,text)=>{text=text.trim();return{title,text:text.startsWith(title+':')?text.slice(title.length+1).trim():text};};
 function referenceArena(key,transformed){
  const id=key+':'+transformed;if(cache.has(id))return cache.get(id);
- const g=new Game(key,'bottom',{mode:'training',seed:70}),e=g.player;g.time=0;g.units=[e];e.lastCombat=0;if(key==='dongbaek')e.qCd=1;
+ const g=new Game(key,'bottom',{mode:'training',seed:70}),e=g.player;g.time=0;g.units=[e];e.lastCombat=0;if(key==='dongbaek')e.aCd=1;
  if(transformed&&key==='ppui'){e.buffet=true;e.name='뷔페';e.armor=10;e.range=6.5;e.maxHp=g.maxHp(e);e.hp=e.maxHp;e.ammo=g.ammoCap(e);}
  if(transformed&&key==='ahab'){g.buyAugment(e,'goldenBough');AhabEgo.begin(g,e);}
  if(transformed&&key==='sora'){e.buffs.soraEgo=Infinity;e.state.egoQCharges=SORA.egoQCharges;}
@@ -39,7 +40,8 @@ export function championReferenceStats(key,transformed=false){const{g,e}=referen
 const degrees=r=>number(Number((r*180/Math.PI).toFixed(1)))+'°';
 function basicRanges(key,g,e,transformed){
  const range=g.attackRange(e),r=number(range);
- if(key==='don'||key==='starbuck')return[row('공격 범위','돌진 거리 '+r+' · 직선 폭 1.5')];
+ if(key==='starbuck')return[row('작살 찌르기','사거리 3.75 · 폭 1.5')];
+ if(key==='don')return[row('공격 범위','돌진 거리 '+r+' · 직선 폭 1.5')];
  if(key==='moses')return[row('기본 숨결','사거리 6 · 부채꼴 115°'),row('하얀 숨','사거리 6 · 전방 반원 180°'),row('푸른 숨','사거리 8.6 · 부채꼴 121°')];
  if(key==='ezra')return[row('알라스 공방 장갑','돌진 거리 3.8'),row('네스터 공방 망치','1타 반경 2.6 · 2타 반경 3.6 · 3타 반경 4.6'),row('스크류 아틀리에제 드릴 망치','사거리 3.3 · 부채꼴 150°'),row('나미르 공방 건틀릿','지정 도약 거리 2.5 · 착지 반경 3.5')];
  if(key==='queen')return[row('관통 투사체','사거리 '+r)];
@@ -47,13 +49,13 @@ function basicRanges(key,g,e,transformed){
  if(key==='yan')return transformed?[row('손 조작','조작 거리 '+YAN.handLeash+' · 손 공격 반경 '+YAN.handRadius)]:[row('미충전','사거리 '+YAN.basicRange+' · 폭 '+YAN.width),row('최대 충전','사거리 '+YAN.fullRange+' · 폭 '+YAN.width),row('충전 변화','사거리 최소 '+YAN.basicRange+' ~ 최대 '+YAN.fullRange)];
  if(key==='hohenheim')return[row('미충전','사거리 '+HOHENHEIM.minRange+' · 직선 폭 '+number(HOHENHEIM.width*2)),row('최대 충전','사거리 '+HOHENHEIM.maxRange+' · 직선 폭 '+number(HOHENHEIM.width*2)),row('충전 변화','사거리 최소 '+HOHENHEIM.minRange+' ~ 최대 '+HOHENHEIM.maxRange)];
  if(key==='sora')return transformed?[row('공격 범위','자신 중심 반경 '+SORA.egoRadius)]:[row('공격 범위','중심점 사거리 '+SORA.basicRange+' · 반경 '+SORA.basicRadius)];
- if(key==='marton')return[row('근접 조준: 거리 2.5 미만','사거리 2.5 · 부채꼴 145°'),row('원거리 조준: 거리 2.5 이상','중심점 사거리 '+r+' · 반경 2.2')];
+ if(key==='marton')return[row('근접 공격','사거리 2.7')];
  if(key==='kim')return[row('발검','사거리 '+r+' · 부채꼴 '+degrees(basicFanAngle(key))),row('후속 베기','사거리 '+number(range*1.2*1.08)+' · 부채꼴 '+degrees(basicFanAngle(key)))];
  if(key==='gregor')return[row('기본','사거리 '+r+' · 부채꼴 '+degrees(basicFanAngle(key))),row('변이','사거리 '+number(range*1.3)+' · 부채꼴 '+degrees(basicFanAngle(key)))];
  if(key==='yi')return[row('기본','사거리 '+r+' · 관통 파편 3개'),row('오감도','사거리 '+number(range+1)+' · 관통 파편 7개')];
  if(key==='gahwan')return[row('전체 공격','사거리 '+r+' · 직선 폭 1.5'),row('근접 추가 공격','같은 직선 안 거리 3.25 이내')];
  if(key==='rudolph')return[row('공격 범위','중심점 사거리 '+r+' · 반경 2.1675')];
- if(key==='maxim')return[row('돌진','조준 거리 '+number(MAXIM.nearRange)+' 초과 · 지정 위치까지 '+r),row('근접 휘두르기','조준 거리 '+number(MAXIM.nearRange)+' 이내 · 반경 '+number(MAXIM.nearRange)+' · 전방 반원')];
+ if(key==='maxim')return[row('망치 휘두르기','사거리 2.5 · 전방 반원')];
  if(key==='mei')return[row('돌진','지정 위치까지 '+r),row('연타','자신 중심 반경 1.6 · 탄창 수만큼')];
  if(key==='ahab')return[row('직격','사거리 '+r+' · 직선 투사체'),row('폭발','적중 지점 반경 2')];
  if(key==='honglu')return[row('공격 범위','자신 중심 반경 '+r)];
@@ -66,9 +68,11 @@ function basicRanges(key,g,e,transformed){
  return[row('공격 범위','사거리 '+r+' · 직선'+(widths[key]?' 폭 '+number(widths[key]):''))];
 }
 function skillRanges(key,index,g,e,transformed,variant){
- if(Buffet.active(e))return index===0?[row('붉은 신','자신 중심 반경 8')]:index===1?[row('사복검','사거리 6.5 · 부채꼴 120°')]:index===2?[row('못','자신 중심 반경 7 · 대상마다 1회')]:[row('자동 공격·마무리','사거리 8 · 전방 반원 180°')];
- if(key==='denis'){if(index===0)return[row('집중 사격','탄창 3개 이상 · 1초 유지 후 해제 · 최대 3발 · 0.25초 간격'),row('적중 조건','대상별 3발 · 관통 대상 각각 누적')];if(index===1)return[row('격발','사거리 8.7 · 철갑은 관통')];if(index===2)return[row('탄환 선택','위: 빙결 · 왼쪽: 화염 · 오른쪽: 철갑'),row('비축','최대 2회 · 1회 충전 11초')];return[row('충격탄','사거리 10 · 비챔피언 관통')];}
- if(key==='nikolai'){if(index===0)return[row('표적','한 명 · 10초'),row('강화 조건','자신의 표적이 사거리 10 이내')];if(index===1)return[row('기본 검기','사거리 8 · 관통'),row('표적 추적 중','사거리 2.5 · 관통')];if(index===2)return[row('전투 지휘','자신 중심 반경 8 · 5초 · 재사용 시 5초 갱신')];if(index===3)return[row('처분','커서 주변에서 즉시 지정 · 사거리 7.5 · 적 챔피언 한 명')];}
+ if(Buffet.active(e))return index===0?[row('붉은 신','자신 중심 반경 8')]:index===1?[row('사복검','사거리 6.5 · 부채꼴 120°')]:index===2?[row('못','자신 중심 반경 7 · 0.2초 간격 6회')]:[row('자동 공격·마무리','사거리 8 · 전방 반원 180°')];
+ if(key==='denis')return[row('적용 대상',['적 챔피언','사거리 8.7 · 철갑은 관통','탄창 2개 이상 · 0.25초 간격 · 최대 3발','사거리 10 · 챔피언 이외 관통'][index])];
+ if(key==='nikolai')return[row('적용 범위',['표적 한 명 · 10초','사거리 8 · 관통','표적 거리 10 이내 · 돌진 거리 3.5','사거리 7.5 · 적 챔피언 한 명'][index])];
+ if(index===2&&key==='starbuck')return[row('시작점','전방 1.5'),row('공격 범위','사거리 2.5 · 150도 · 최대 도달거리 4')];
+ if(index===2&&key==='gubo')return[row('탄환','사거리 5'),row('후방 사격','사거리 5 · 130도')];
  if(key==='maxim'){if(index===0)return[row('발동','7.5 이동 · 최대 5초마다 1회')];if(index===2)return[row('돌진','최대 7초 · 커서 방향 조작'),row('충돌','자신 중심 반경 2.8')];if(index===3)return[row('충격파','사거리 12 · 부채꼴 150°')];}
  if(key==='mei'&&index===0)return[row('화상','같은 적 3회 피해 · 2초간 0.5초마다')];
  if(key==='mei'&&index===2)return[row('정주','지정 방향으로 4.5 돌진'),row('회축','자신 중심 반경 3.6 · 2초 내 재사용')];
@@ -80,10 +84,10 @@ function skillRanges(key,index,g,e,transformed,variant){
  if(key==='nosferatu'&&index===2)return[row('소환','사거리 6.8 · 최대 3마리'),row('박쥐 활동','주인 중심 거리 8 · 공격 사거리 2.5')];
  if(index===1)return basicRanges(key,g,e,transformed);
  if(index===0){
-  if(key==='ppui')return[row('보호 범위','자신 중심 반경 7의 아군 챔피언')];
+  if(key==='ppui')return[row('맥동','최대 100중첩')];
   const targets={kromer:'공격한 적 챔피언',jamila:'공격한 적 · 자신',sinclair:'기본 공격에 적중한 적 챔피언',don:'반경 7의 적 챔피언 중 악당 선정',honglu:'스킬로 치유한 아군 챔피언 · 자신',gahwan:'공격한 적 챔피언',nelly:'공격한 적 챔피언'};
   if(targets[key])return[row('적용 대상',targets[key])];
-  const passive={yi:[row('보호막 대상','자신 중심 반경 10의 아군')],kim:[row('보호막 대상','자신 중심 반경 4의 아군')],gubo:[row('아군 처형','기본 공격 사거리 9.5 · 궁극기 조준 사거리 12'),row('처형 파급','처치 위치에서 사거리 14.7의 부채꼴')],marton:[row('초롱 미끼','시야 반경 8 · 도발 반경 6.5')],gregor:[row('변이 해충','자신 중심 반경 5.5')],alisa:[row('자폭','자신 중심 반경 4')],outis:[row('근접 강화','대상과 거리 2.5 이내')],sora:transformed?[row('적용 대상','자신')]:[row('자동 지령','자신 중심 반경 5 · 최대 표식 2개')],yan:transformed?[row('손 공격','손 중심 반경 3.5 · 조작 거리 10')]:[row('적용 대상','자신 또는 아군이 공격한 가짜 지령 대상')]};
+  const passive={yi:[row('기억의 조각','최대 5개')],kim:[row('보호막 대상','자신 중심 반경 4의 아군')],gubo:[row('아군 처형','기본 공격 사거리 9.5 · 궁극기 조준 사거리 12'),row('처형 파급','처치 위치에서 사거리 14.7의 부채꼴')],marton:[row('초롱 미끼','시야 반경 8 · 도발 반경 6.5')],gregor:[row('변이 해충','자신 중심 반경 5.5')],alisa:[row('자폭','자신 중심 반경 4')],outis:[row('근접 강화','대상과 거리 2.5 이내')],sora:transformed?[row('적용 대상','자신')]:[row('자동 지령','자신 중심 반경 5 · 최대 표식 2개')],yan:transformed?[row('손 공격','손 중심 반경 3.5 · 조작 거리 10')]:[row('적용 대상','자신 또는 아군이 공격한 가짜 지령 대상')]};
   return passive[key]||[row('적용 대상',key==='ahab'?'처치에 관여한 아군 최대 3명':'자신')];
  }
  if(key==='mei'&&index===2)return '회축 사용/만료 후 쿨타임 9초';
@@ -101,15 +105,13 @@ function skillRanges(key,index,g,e,transformed,variant){
  if(index===2&&key==='hohenheim')return[row('돌진','거리 3.5 · 경로의 첫 적'),row('후퇴','거리 2')];
  if(index===2&&key==='sora')return transformed?[row('돌진','거리 '+SORA.egoQRange+' · 공격 반폭 '+SORA.egoHitWidth),row('후속 장판','실제 이동 길이의 1.1배 · 반폭 '+SORA.trailWidth)]:[row('도약','사거리 '+SORA.qRange+' · 충돌 반폭 '+number(SORA.qWidth))];
  if(index===2&&key==='yan'&&transformed)return[row('지점 지정','사거리 '+YAN.distortedQRange+' · 전체 반경 '+YAN.distortedQRadius),row('중심 추가 피해·기절','지정 지점 중심 반경 '+YAN.distortedQInner)];
- if(index===2&&key==='honglu')return[row('지속 효과','자신 · 시야 감지 반경 8.5'),row('치유 파동','자신 중심 반경 5')];
- if(index===2&&key==='ahab')return[row('명령 대상','자신 중심 반경 8의 다른 아군 챔피언')];
  if(index===3&&key==='outis')return[row('돌진','거리 4.5 · 경로의 첫 적'),row('산탄','사거리 6.5 · 부채꼴 165°'),row('후퇴','거리 2.5')];
  if(index===3&&key==='hohenheim')return[row('지점 지정','사거리 8'),row('전기장 생성','반경 4'),row('확장 완료','반경 7.5')];
  if(index===3&&key==='kim')return[row('기본 발동','사거리 6 · 직선 검기'),row('피격 반격','사거리 8 · 직선 검기')];
  if(index===3&&key==='queequeg')return[row('적용 대상','자신 · 연결된 아군')];
  if(index===3&&key==='jamila')return[row('소환 위치','자신 주변에 전투원 2명')];
  if(index===3&&key==='alisa')return[row('돌진','거리 2.5'),row('자폭','자신 중심 반경 4')];
- const selfOnly=index===2?['meursault','rodya','gubo','rudolph','dongbaek']:['myo'];
+ const selfOnly=index===2?['rudolph']:['myo'];
  if(selfOnly.includes(key))return[row('적용 대상','자신')];
  const spec=skillTargeting(g,e,index===2?'q':'r'),range=number(spec.range),radius=number(spec.radius);
  if(spec.kind==='cone')return[row('공격 범위','사거리 '+range+' · '+(Math.abs(spec.radius-Math.PI)<.001?'반원':'부채꼴 '+degrees(spec.radius)))];
@@ -121,7 +123,7 @@ function skillRanges(key,index,g,e,transformed,variant){
 }
 function cooldownLabel(key,index,g,e,transformed,variant){
  if(Buffet.active(e))return ['아군 구호 65초','탄창 3개 · 1개 장전 0.6초 · 공격 간격 0.7초','쿨타임 12초 · 정신집중 0.3초','쿨타임 50초 · 최초 사용 즉시 시작'][index];
- if(index===0)return ({denis:'재사용 12초',maxim:'발동 대기시간 5초',ppui:'재사용 15초',yi:'재사용 1.5초',kim:'재사용 1초',ishmael:'재사용 70초',gregor:'변이 재사용 30초',outis:'보호막 재사용 1초',don:'대상별 재사용 6초',nelly:'표식 재부여 3초',sora:transformed?'지속 '+SORA.egoDuration+'초':'표식 주기 3초',yan:'대상별 재부여 3초'})[key]||'상시';
+ if(index===0)return ({maxim:'발동 대기시간 5초',kim:'재사용 1초',ishmael:'재사용 70초',gregor:'변이 재사용 30초',outis:'보호막 재사용 1초',don:'악당 지정 6초',nelly:'표식 재부여 3초',sora:transformed?'지속 '+SORA.egoDuration+'초':'표식 주기 3초',yan:'대상별 재부여 3초'})[key]||'상시';
  if(index===1){
   if(key==='maxim')return '탄창 3개 · 1개 장전 0.9초 · 공격 간격 0.7초';
   if(key==='mei')return '탄창 4개 · 1개 장전 0.75초 · 연타 간격 0.15초';
@@ -136,7 +138,7 @@ function cooldownLabel(key,index,g,e,transformed,variant){
  }
  if(index===3&&variant===1&&['sora','yan'].includes(key))return '변신 재사용 대기 없음';
  if(key==='nosferatu'&&index===2)return '쿨타임 '+number(g.cooldown(e,'q'))+'초 · 2.5초 내 최대 2회 재사용';
- const charges=index===2&&(key==='denis'||key==='moses'||key==='ppui'||key==='nelly'||key==='sora'&&transformed)?2:1;
+ const charges=index===2&&(key==='marton'||key==='moses'||key==='dongbaek'||key==='nelly'||key==='sora'&&transformed)?2:1;
  return (charges>1?'충전당 ':'쿨타임 ')+number(key==='myo'&&index===2?.15:g.cooldown(e,index===2?'q':'r'))+'초'+(charges>1?' · 최대 '+charges+'회 충전':'');
 }
 export function cleanSkillDetails(text){
@@ -157,12 +159,20 @@ export function cleanBasicDetails(text){
 }
 export function skillReference(key,index,transformed=false,variant){
  const {g,e}=referenceArena(key,transformed),c=championDescription(key,transformed),[title,field]=fields[index];
+ if(index===4){
+  const spec=skillTargeting(g,e,'a'),range=spec.range||spec.radius;
+  const ranges=[row('적용 범위',range?(spec.kind==='self'?'자신 중심 반경 ':'사거리 ')+number(range):'자신')];
+  const details=c.aText,summary=SKILL_SUMMARIES[Buffet.active(e)?'buffet':key]?.[4]||details;
+  const sections=key==='ahab'?details.split(/\n\s*\n/).map((text,i)=>section(['명령 전환','엄호해라!','자, 막아내라!'][i],text)):null;
+  return{title:c.auxiliary,summary,details,ranges,sections,summarySections:null,cooldown:'쿨타임 '+number(g.cooldown(e,'a'))+'초'+(!e.buffet&&['denis','ppui','maxim'].includes(key)?' · 최대 2회 비축':'')};
+ }
  if(key==='ahab'&&transformed)return gasharpoonSkillReference(index,c);
  const alternate=index===3&&variant!==undefined?c.baseUltimates?.[variant]:null;
  const summaryKey=Buffet.active(e)?'buffet':transformed?(key==='sora'?'soraEgo':key==='nosferatu'?'bloodfiend':'yanDistorted'):key;
  let summary=SKILL_SUMMARIES[summaryKey]?.[index]||c[field]?.split(/[.!?]/u)[0]||'';
  if(alternate){summary=key==='sora'?(variant===0?'새 지령을 부여하고 기존 지령을 갱신합니다.':'대행 5중첩으로 12초간 개화 E.G.O 상태가 됩니다.'):(variant===0?'주변의 적 챔피언에게 가짜 지령을 부여하고 갱신합니다.':'불길한 힘 6중첩으로 20초간 뒤틀림 상태가 됩니다.');}
- const rawDetails=alternate?cleanSkillDetails(alternate.description):SKILL_DETAILS[summaryKey]?.[index]??cleanSkillDetails(c[field]||''),details=index===1?cleanBasicDetails(rawDetails):rawDetails,labels=key==='mei'&&index===2?['정주','회축']:key==='mei'&&index===3?['철산고','회축 연계']:key==='ahab'&&index===2?['명령 전환','엄호해라!','자, 막아내라!']:key==='ezra'&&index===1?['공방무기','알라스 공방 장갑','네스터 공방 망치','스크류 아틀리에제 드릴 망치','나미르 공방 건틀릿']:key==='gubo'&&index===0?['아군 처형','처형 파급']:key==='jamila'&&index===3?['전투원 소환','LCA 우제트 전투원']:null;return{title:alternate?.name||c[title],cooldown:cooldownLabel(key,index,g,e,transformed,variant),ranges:skillRanges(key,index,g,e,transformed,variant),summary,details,summarySections:labels?summary.split(/\n\s*\n/).map((text,i)=>section(labels[i],text)):null,sections:labels?details.split(/\n\s*\n/).map((text,i)=>section(labels[i],text)):null};
+ const direct=directText[summaryKey]?.includes(String(index));
+ const rawDetails=direct?c[field]:alternate?cleanSkillDetails(alternate.description):SKILL_DETAILS[summaryKey]?.[index]??cleanSkillDetails(c[field]||''),details=index===1&&!direct?cleanBasicDetails(rawDetails):rawDetails,labels=key==='mei'&&index===2?['정주','회축']:key==='mei'&&index===3?['철산고','회축 연계']:key==='ezra'&&index===1?['공방무기','알라스 공방 장갑','네스터 공방 망치','스크류 아틀리에제 드릴 망치','나미르 공방 건틀릿']:key==='gubo'&&index===0?['아군 처형','처형 파급']:key==='jamila'&&index===3?['전투원 소환','LCA 우제트 전투원']:null;return{title:alternate?.name||c[title],cooldown:cooldownLabel(key,index,g,e,transformed,variant),ranges:skillRanges(key,index,g,e,transformed,variant),summary,details,summarySections:labels?summary.split(/\n\s*\n/).map((text,i)=>section(labels[i],text)):null,sections:labels?details.split(/\n\s*\n/).map((text,i)=>section(labels[i],text)):null};
 }
 
 // Escape first; only numeric spans selected by local Korean effect labels may
@@ -186,13 +196,14 @@ export function goldenUltimateReference(key){
  const notes=ultimateNotes(key),details=notes.map(n=>n.label+': '+n.text).join('\n\n');
  return {title:CHANGED_ULTIMATES[key],cooldown:'쿨타임 '+boughCooldown({key,goldenBough:true},'r',CHAMPIONS[key].r)+'초'+(key==='ryoshu'?' · 종료 후 시작':''),
   ranges:key==='ryoshu'?[row('순간이동','사거리 5.5'),row('연속 베기','자신 중심 반경 3')]:[row('장판 부착','자신 · 생존 중인 모든 아군 챔피언'),row('장판 범위','각 아군 중심 반경 3.5 · 4초')],
-  summary:key==='ryoshu'?'순간이동한 뒤 이동하며 원형 연속 베기를 가합니다. 받는 피해가 70% 감소하고 상태이상에 면역이며, 유지 중 치유 없이 타격마다 같은 양의 자해를 받습니다. 재사용으로 종료하면 최대 체력 15% 이내에서 회복합니다.':'모든 살아 있는 아군에게 이동하는 장판을 부착하고 상태이상을 해제합니다. 각 장판은 적에게 피해를 입히고 아군을 치유합니다.',details,sections:notes.map(n=>({title:n.label,text:n.text})),summarySections:null};
+  summary:key==='ryoshu'?'순간이동한 뒤 이동하며 원형 연속 베기를 가합니다. 받는 피해가 70% 감소하고 상태이상에 면역이며, 받는 치유량이 절반으로 줄어듭니다. 타격마다 자해하며 적 투사체를 제거합니다. 종료 시 최대 체력의 35%까지 회복합니다.':'모든 살아 있는 아군에게 이동하는 장판을 부착하고 상태이상을 해제합니다. 각 장판은 적에게 피해를 입히고 아군을 치유합니다.',details,sections:notes.map(n=>({title:n.label,text:n.text})),summarySections:null};
 }
 
 export function goldenSkillReference(key,index){
+ if(key==='yi'&&index===4)return{title:'정보중화',cooldown:'쿨타임 10초',ranges:[row('적용 대상','자신')],summary:NEUTRALIZE,details:NEUTRALIZE};
  if(key==='meursault'&&index===1)return{title:'SOLEIL',cooldown:'탄창 1개 · 장전 1초 · 공격 간격 1초',ranges:[row('기본','사거리 3 · 폭 3'),row('Garde','사거리 6 · 폭 3 · 1.5초 충전')],summary:SOLEIL_TEXT,details:SOLEIL_TEXT,sections:null,summarySections:null};
  if(key==='yan'&&index===3)return{title:'황금 가지 — 뒤틀림',cooldown:'뒤틀림 23초',ranges:[row('손 조작','각 손 조작 거리 10 · 공격 반경 3.5')],summary:BOUGH_EXPANSION_TEXT.yan,details:BOUGH_EXPANSION_TEXT.yan,sections:null,summarySections:null};
- if(BOUGH_SKILL_SLOTS[key]?.includes(index)){const c=CHAMPIONS[key],slot=index===2?'q':'r',base=index===1?(key==='ezra'?'기본 장전 시간 −0.5초':'기본공격 강화'):('기본 재사용 '+boughCooldown({key,goldenBough:true},slot,c[slot])+'초');return{title:c[fields[index][0]],cooldown:base,ranges:[],summary:BOUGH_EXPANSION_TEXT[key],details:BOUGH_EXPANSION_TEXT[key],sections:null,summarySections:null};}
+ if(BOUGH_SKILL_SLOTS[key]?.includes(index)){const c=CHAMPIONS[key],slot=index===4?'a':index===2?'q':'r',base=index===1?(key==='ezra'?'기본 장전 시간 −0.5초':'기본공격 강화'):('기본 재사용 '+boughCooldown({key,goldenBough:true},slot,c[slot])+'초');return{title:c[fields[index][0]],cooldown:base,ranges:[],summary:BOUGH_EXPANSION_TEXT[key],details:BOUGH_EXPANSION_TEXT[key],sections:null,summarySections:null};}
  if(key!=='ahab')return index===3?goldenUltimateReference(key):null;
  if(index===3)return goldenUltimateReference(key);
  if(index===1||index===2)return gasharpoonSkillReference(index);

@@ -69,7 +69,7 @@ test('dash basic width hits a target inside the widened side corridor only once'
  const {g,p,t}=arena('don');Object.assign(t,{x:21,y:21.2,radius:.48});const hp=t.hp;g.attack(p,{x:25,y:20});run(g,.4);assert.ok(t.hp<hp);assert.ok(t.hp>hp-500);assert.ok(distance(p,t)>=p.radius+t.radius);
 });
 test('Yi teleports at most 6.4 and shields allies without granting passive healing',()=>{
- const {g,p,t}=arena('yi'),ally=g.makeChampion('meursault',0,10);Object.assign(ally,{x:26,y:21});ally.hp-=1000;ally.lastDamageAt=100;g.cast(p,'r',{x:40,y:20});assert.ok(p.x<=26.4&&p.x>25);assert.ok(g.shield(ally)>0);p.passiveReady=0;g.deal(p,t,1,{fixed:true});const hp=ally.hp;run(g,1);close(ally.hp,hp);assert.ok(g.passiveCooldown(p)>0);
+ const {g,p,t}=arena('yi'),ally=g.makeChampion('meursault',0,10);Object.assign(ally,{x:26,y:21});ally.hp-=1000;ally.lastDamageAt=100;g.cast(p,'r',{x:40,y:20});assert.ok(p.x<=26.4&&p.x>25);assert.ok(g.shield(ally)>0);p.state.fragments=1;g.cast(p,'a',p);const hp=ally.hp;run(g,1);close(ally.hp,hp);assert.ok(p.aCd>0);
 });
 test('Gahwan first ultimate hit slows instead of stunning',()=>{const {g,p,t}=arena('gahwan');g.cast(p,'r',t);close(g.stat(t,'stun'),0);close(g.stat(t,'slow'),0);run(g,1.8);close(g.stat(t,'slow'),.5);close(g.stat(t,'stun'),0);assert.ok(t.hp<100000);});
 test('Heathcliff leaps over a wall and lands outside blocked geometry',()=>{
@@ -85,7 +85,7 @@ test('Alisa Q permits attacking while reloading and R channels at half movement 
  const {g,p}=arena('alisa');g.addBuff(p,'alisaReload',5);p.state.alisaReloadActive=true;p.attackCd=1;assert.equal(g.reloadPaused(p),false);delete p.buffs.alisaReload;p.state.alisaReloadActive=false;p.state.heat=5;p.attackCd=0;const speed=g.speed(p);g.input.x=1;g.input.aim={x:30,y:20};assert.ok(g.cast(p,'r',p));close(g.speed(p),speed*.5);assert.equal(g.attack(p,{x:30,y:20}),false);run(g,.4);assert.ok(p.x>20);run(g,.42);assert.equal(p.motion?.kind,'dash');run(g,.4);assert.ok(p.state.detonating);run(g,2.1);assert.equal(p.alive,false);
 });
 test('Gregor transforms with ammo and Q reset and gains at most fifteen extra plague seconds',()=>{
- const {g,p,t}=arena('gregor');p.ammo=0;p.qCd=8;S.gregorStack(g,p,12);close(p.ammo,2);close(p.qCd,0);close(skillTargeting(g,p,'q').range,8.5);p.lastAttackAt=100;run(g,8);assert.ok(g.buff(p,'mutant'));assert.equal(p.state.mutantExtension,15);assert.ok(p.buffs.mutant<=20+1e-6);p.attackCd=0;g.attack(p,{x:30,y:20});assert.equal(p.motion,undefined);assert.equal(g.buff(p,'mutantStride'),false);
+ const {g,p,t}=arena('gregor');p.ammo=0;p.qCd=8;S.gregorStack(g,p,7);g.cast(p,'a',p);close(p.ammo,2);close(p.qCd,0);close(skillTargeting(g,p,'q').range,8.5);p.lastAttackAt=100;run(g,8);assert.ok(g.buff(p,'mutant'));assert.equal(p.state.mutantExtension,15);assert.ok(p.buffs.mutant<=20+1e-6);p.attackCd=0;g.attack(p,{x:30,y:20});assert.equal(p.motion,undefined);assert.equal(g.buff(p,'mutantStride'),false);
 });
 test('Rudolph ultimate requires half SP, clamps to 10.5 and uses fast recovery',()=>{
  const {g,p,t}=arena('rudolph');p.ammo=49;assert.equal(g.cast(p,'r',t),false);p.ammo=50;assert.ok(g.cast(p,'r',{x:50,y:20}));close(g.pending[0].x,30.5);close(g.pending[0].damage,425);run(g,.6);close(p.state.exhaustedUntil-p.state.exhaustedAt,1.25);run(g,.7);close(p.ammo,100);p.rCd=0;p.ammo=0;delete p.state.exhaustedUntil;g.step(.01);close(p.state.recoveryDuration,2.5);

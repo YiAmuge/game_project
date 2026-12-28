@@ -20,8 +20,8 @@ test('automatic XP is three per second except Faust nine, alive or dead',()=>{
 test('Starbuck jungle damage +12% preserves +10% creep XP',()=>{
  const {g,p}=quiet();g.units=[p];p.hp-=500;const n=g.makeNeutral(43,7,'side');const hp=n.hp;g.deal(p,n,100,{fixed:true});close(hp-n.hp,112);const before=p.hp;g.kill(n,p);close(p.hp-before,0);close(p.xp,55*1.1);
 });
-test('Starbuck partial-ammo basics hit a 1.5-wide dash corridor for 200 base damage',()=>{
- const {g,p,t}=quiet();p.ammo=1;Object.assign(t,{x:43,y:7.7});const hp=t.hp;assert.ok(g.attack(p,{x:48,y:7}));assert.ok(p.motion);close(hp-t.hp,0);run(g,.5);close(hp-t.hp,200*.9);assert.ok(p.x>42.7);
+test('Starbuck partial-ammo basics hit a 1.5-wide corridor for 200 base damage',()=>{
+ const {g,p,t}=quiet();p.ammo=1;Object.assign(t,{x:43,y:7.7});const hp=t.hp;assert.ok(g.attack(p,{x:48,y:7}));assert.equal(p.motion,undefined);run(g,.5);close(hp-t.hp,200*.9);close(p.x,40);
 });
 test('Starbuck final manual recast adds twenty percent true damage and clears the chain',()=>{const{g,p,t}=quiet();for(let i=0;i<5;i++)assert.ok(g.cast(p,'q',t));assert.equal(g.stat(t,'root'),0);close(g.stat(t,'slow'),.3);assert.equal(p.state.starbuckChain,undefined);close(10000-t.hp,140*(1+1.06+1.12+1.18+1.24)*.9+140*1.24*.9*.2);});
 
@@ -50,7 +50,7 @@ test('Don tactical starts cooldown on release and rejects another charge until r
  const {g,p}=quiet('don');g.cast(p,'q',{x:45,y:7});close(p.qCd,0);assert.equal(g.cast(p,'q',p),false);run(g,1);assert.ok(Don.release(g,p,{x:45,y:7}));close(p.qCd,8);assert.equal(p.state.donCharge,undefined);assert.equal(g.cast(p,'q',p),false);run(g,8.01);assert.ok(g.cast(p,'q',p));
 });
 test('Don ultimate accepts an empty coordinate and applies seven-second lifesteal',()=>{
- const {g,p}=quiet('don');g.units=[p];assert.equal(skillTargeting(g,p,'r').confirm,false);assert.ok(g.cast(p,'r',{x:45,y:7}));close(p.motion.total,5);close(p.buffs.donLifesteal,7);run(g,.7);close(p.x,45);
+ const {g,p}=quiet('don');g.units=[p];assert.equal(skillTargeting(g,p,'r').confirm,false);assert.ok(g.cast(p,'r',{x:45,y:7}));assert.equal(p.motion,undefined);run(g,.76);close(p.motion.total,5);close(p.buffs.donLifesteal,7);run(g,.7);close(p.x,45);
 });
 test('Yi basic projectiles are 50% larger and pierce multiple enemies',()=>{
  const {g,p,t}=quiet('yi');t.x=42;const second=g.makeChampion('faust',1,10);Object.assign(second,{x:44,y:7,hp:10000,maxHp:10000});g.attack(p,{x:48,y:7});assert.ok(g.projectiles.every(b=>b.width===.27&&b.pierce===Infinity));run(g,.3);assert.ok(t.hp<10000&&second.hp<10000);
@@ -68,8 +68,8 @@ test('Ppui uses ordinary assist XP, without changing kill XP or ally rewards',()
 test('Ppui basics fire at enemies without granting regeneration to an allied target',()=>{
  const {g,p,t}=quiet('ppui'),a=ally(g,'meursault',41,7);g.attack(p,a);assert.equal(p.state.empower,undefined);g.attack(a,t);run(g,.3);assert.ok(t.hp<t.maxHp);assert.equal(a.buffs.redEncouragement,undefined);
 });
-test('Ppui tactical heals allies around the caster and keeps outside targets unaffected',()=>{
- const {g,p}=quiet('ppui');g.units=[p];const a=ally(g,'faust',42,7),b=ally(g,'yi',43,9),outside=ally(g,'yi',48,7);a.hp-=500;b.hp-=500;outside.hp-=500;a.lastDamageAt=b.lastDamageAt=100;g.canNaturalHeal=()=>false;g.inSpawn=()=>false;g.cast(p,'q',p);const before=a.hp;run(g,.5);assert.ok(a.hp>before&&b.hp>b.maxHp-500);close(outside.hp,outside.maxHp-500);assert.equal(skillTargeting(g,p,'q').kind,'self');assert.equal(skillTargeting(g,p,'q').radius,7);
+test('Ppui auxiliary heals allies around the caster and keeps outside targets unaffected',()=>{
+ const {g,p}=quiet('ppui');g.units=[p];const a=ally(g,'faust',42,7),b=ally(g,'yi',43,9),outside=ally(g,'yi',48,7);a.hp-=500;b.hp-=500;outside.hp-=500;a.lastDamageAt=b.lastDamageAt=100;g.canNaturalHeal=()=>false;g.inSpawn=()=>false;g.cast(p,'a',p);const before=a.hp;run(g,.5);assert.ok(a.hp>before&&b.hp>b.maxHp-500);close(outside.hp,outside.maxHp-500);assert.equal(skillTargeting(g,p,'a').kind,'self');assert.equal(skillTargeting(g,p,'a').radius,7);
 });
 test('Ppui ultimate deals ten waves totaling five hundred fifty before scaling',()=>{
  const {g,p,t}=quiet('ppui');const amounts=[],deal=g.deal.bind(g);g.deal=(a,b,n,o)=>{if(a===p&&b===t)amounts.push(n);return deal(a,b,n,o);};g.cast(p,'r',{x:48,y:7});run(g,2.1);assert.equal(amounts.length,10);close(amounts.reduce((a,b)=>a+b,0),550);

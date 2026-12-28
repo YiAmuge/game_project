@@ -1,5 +1,5 @@
 export const LAYOUT_STORAGE='city-border-mobile-layout-v1';
-export const CONTROL_PARTS=[['stick','#mobile-stick','이동'],['basic','#basic-btn','기본공격'],['q','#q-btn','전술기'],['r','#r-btn','궁극기'],['recall','#recall-btn','귀환'],['pings','#ping-controls','신호'],['map','#minimap','미니맵'],['shop','#shop-toggle','상점']];
+export const CONTROL_PARTS=[['stick','#mobile-stick','이동'],['basic','#basic-btn','기본공격'],['q','#q-btn','전술기'],['a','#a-btn','보조기'],['r','#r-btn','궁극기'],['recall','#recall-btn','귀환'],['pings','#ping-controls','신호'],['map','#minimap','미니맵'],['shop','#shop-toggle','상점']];
 const clamp=(n,min,max)=>Math.max(min,Math.min(max,n));
 export function normalizeLayout(value){
  const positions={};for(const[key]of CONTROL_PARTS){const p=value?.positions?.[key];if(Number.isFinite(p?.x)&&Number.isFinite(p?.y))positions[key]={x:clamp(p.x,0,1),y:clamp(p.y,0,1)};}

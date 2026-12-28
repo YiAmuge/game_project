@@ -7,19 +7,19 @@ import*as AugmentArt from'./augment-art.js';
 import{absorbedOrder,augmentName,augmentText}from'./augments.js';
 
 export const MOBILE_STATUS_LIMIT=10;
-const timedPassives=new Set(['maxim','ppui','yi','kim','ishmael','gregor','sora','don','rudolph','dongbaek','ryoshu']);
+const timedPassives=new Set(['maxim','kim','ishmael','gregor','sora','don','rudolph','dongbaek','ryoshu']);
 const augmentBuffs=new Set(['augBattleHaste','augReload','ampuleStride','writtenOrder']);
 const debuffNames={stun:'기절',silence:'침묵',root:'속박',slow:'감속',disarm:'무장해제',weak:'전투력 감소',armorWeak:'방어력 감소',armorDown:'방어력 감소',vulnerable:'받는 피해 증가',taunt:'도발',captured:'포획',netCapture:'포획',reloadWeak:'장전 감속',hasteWeak:'스킬 가속 감소'};
 function passiveActive(g,e){
  switch(e.key){
  case'maxim':return e.shields.some(s=>s.source===`maxim-rhino-${e.id}`&&s.value>0&&s.until>g.time);
- case'denis':return Boolean(e.state.denisCharge||e.state.denisBurst);
+ case'denis':return Boolean(e.state.denisBurst);
  case'yi':return e.shields.some(s=>s.passive==='yi'&&s.value>0&&s.until>g.time);
  case'kim':return g.buff(e,'swordDiscipline');
  case'ishmael':return g.buff(e,'ishmaelSurvive');
  case'gregor':return g.buff(e,'mutant');
  case'sora':return !g.buff(e,'soraEgo')&&Object.values(e.state.orders||{}).some(m=>m.until>g.time&&g.units.some(t=>t.id===m.target&&t.alive));
- case'don':return g.units.some(t=>t.id===e.state.villain&&t.alive);
+ case'don':return g.units.some(t=>(t.id===e.state.villain||e.state.villains?.includes(t.id))&&t.alive);
  case'rudolph':return e.state.exhaustedUntil>g.time;
  case'dongbaek':return e.state.usedPetal&&e.attackCd>0;
  case'ryoshu':return g.time-e.lastCombat>=2;

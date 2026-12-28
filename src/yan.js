@@ -29,7 +29,7 @@ export function afterDamage(g,source,t,actual,proc,absorbed=0){
  // Consume existing marks before placing a new mark, so the applying hit cannot consume itself.
  for(const owner of g.champions(source.team).filter(e=>e.key==='yan'&&e.alive&&marked(g,e,t))){
   delete owner.state.falseOrders[t.id];owner.state.orderLocks[t.id]=g.time+YAN.reapply;
-  g.heal(owner,source,YAN.markHeal*(distorted(g,source)?YAN.distortedHeal:1),false);
+
   if(!distorted(g,owner)){owner.state.ominous=Math.min(YAN.maxPower,(owner.state.ominous||0)+1);if(ready(g,owner))owner.rCd=0;}
   // A lethal allied hit must retain its kill credit; no on-status proc is needed on a dead target.
   if(t.hp>0)g.status(t,'weak',YAN.weak,3,owner);
@@ -101,11 +101,11 @@ function transform(g,e){
 }
 export function removeHand(g,e){for(const h of g.units.filter(t=>t.kind==='summon'&&t.owner===e.id))h.alive=false;}
 function endTransform(g,e){const ratio=e.hp/e.maxHp;delete e.buffs.yanDistorted;delete e.state.yanActive;removeHand(g,e);e.maxHp=g.maxHp(e);e.hp=Math.min(e.maxHp,e.maxHp*ratio);e.radius=.48;e.qCd=e.rCd=0;}
-export function validate(g,e,slot){return e.key!=='yan'||(slot!=='r'||!distorted(g,e)||Effects.empowered(e));}
+export function validate(g,e,slot){return e.key!=='yan'||(slot!=='r'||!distorted(g,e));}
 export function cast(g,e,slot,p){
  if(e.key!=='yan')return false;cancelCharge(e);
  if(slot==='r'){
-  if(distorted(g,e)&&Effects.empowered(e))return command(g,e,p,1);
+
   if(ready(g,e))transform(g,e);
   else{for(const m of orders(g,e))m.until=g.time+6;for(const t of g.champions(1-e.team).filter(t=>g.hostile(e,t)&&distance(e,t)<=YAN.radius+t.radius&&g.visibleTo(e.team,t)&&g.clearLine(e,t)))mark(g,e,t,{ultimate:true});}
  }else if(distorted(g,e)){

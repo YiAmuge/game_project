@@ -7,6 +7,8 @@ import { area, dash, targetAt } from './skills.js';
 export function endurance(e){return Math.max(0,Math.min(5,Math.floor((1-e.hp/e.maxHp+1e-8)/.1)));}
 export function init(g,e){if(e.key==='queequeg')e.state.endurance=0;}
 export function movementSkill(e,slot){
+ if(slot==='a')return ['starbuck','maxim'].includes(e.key);
+ if(slot==='q'&&['nikolai','rodya','queequeg'].includes(e.key))return true;
  if(e.key==='alisa'&&e.goldenBough)return ['q','r'].includes(slot);
  if(e.key==='maxim')return slot==='q';
  if(e.key==='mei')return slot==='r'||slot==='q'&&!e.state?.meiQRecastUntil;
@@ -16,20 +18,16 @@ export function movementSkill(e,slot){
 }
 export function validate(g,e,slot,p){
  if(g.stat(e,'captured')&&movementSkill(e,slot)&&!(e.key==='alisa'&&slot==='q'&&g.buff(e,'alisaReload')))return false;
- if(e.key==='queequeg'&&slot==='q')return Effects.empowered(e)?g.champions(e.team).some(t=>t!==e&&t.alive&&distance(e,t)<=8):Boolean(targetAt(g,e,p,8,e.team,t=>t!==e));
+ if(e.key==='queequeg'&&slot==='a')return Effects.empowered(e)?g.champions(e.team).some(t=>t!==e&&t.alive&&distance(e,t)<=8):Boolean(targetAt(g,e,p,8,e.team,t=>t!==e));
  return true;
 }
 export function basic(g,e,p,d){
  if(e.key==='marton'){
-  const len=Math.min(g.attackRange(e),distance(e,p)),point={x:e.x+d.x*len,y:e.y+d.y*len};
-  e.state.martonGroundStrike=len>=2.5?e.attackSerial:null;if(len>=2.5)g.emitSound?.('slam',e,{phase:'root-slam',family:'hammer',element:'wood',x:point.x,y:point.y});
-  if(len<2.5)g.cone(e,d,2.5,Math.PI,190,()=>g.addBuff(e,'martonStride',2.25));else area(g,e,point,2.2,100,()=>{},{sound:{family:'spear',phase:'marton-root-hit'}});
-  g.effects.push({source:e.id,damageKind:'basic',type:len<2.5?'slash':'burst',shape:len<2.5?{kind:'cone',range:2.5,spread:Math.PI,angle:Math.atan2(d.y,d.x)}:{kind:'circle',range:2.2},x:len<2.5?e.x:point.x,y:len<2.5?e.y:point.y,r:len<2.5?2.5:2.2,angle:Math.atan2(d.y,d.x),...(len<2.5?{spread:Math.PI}:{}),theme:e.key,life:.4,maxLife:.4});return true;
+  delete e.state.martonGroundStrike;
+  g.cone(e,d,g.attackRange(e),Math.PI,190,()=>g.addBuff(e,'martonStride',2.25));return true;
  }
  if(e.key==='queequeg'){
-  g.addBuff(e,'queegAttack',.42,{copy:false});for(let i=0;i<6;i++)g.schedule(e,i*.07,()=>rectangle(g,e,d,g.attackRange(e),1.8,30,t=>{
-   if(t.kind==='champion'&&t.alive){e.state.captureHits??={};e.state.captureHits[t.id]=(e.state.captureHits[t.id]||0)+1;if(e.state.captureHits[t.id]%4===0)g.status(t,'captured',1,1.15,e);}
-  }));return true;
+  g.addBuff(e,'queegAttack',.42,{copy:false});for(let i=0;i<6;i++)g.schedule(e,i*.07,()=>rectangle(g,e,d,g.attackRange(e),1.8,30));return true;
  }
  return false;
 }

@@ -42,9 +42,9 @@ test('Outis shotgun cone marks bullet contacts and keeps the preceding thrust se
  const{g,p}=arena('outis');for(const x of [42.5,44]){const e=g.makeChampion('faust',1,g.nextId);Object.assign(e,{x,y:25,hp:10000,maxHp:10000,armor:0,lastDamageAt:999,lastAttackAt:999});}
  g.cast(p,'r',{x:47,y:25});run(g,.8);const contacts=g.soundEvents.filter(e=>e.phase==='outis-shotgun-hit');assert.ok(contacts.length);assert.ok(contacts.every(e=>recordingProfile(soundVoice(e)).id==='firearmImpact'));
 });
-test('Gubo Q reloads once, buffs his basic shot and fires the strongest sound after R aiming',()=>{
+test('Gubo auxiliary reloads once, buffs his basic shot and fires the strongest sound after R aiming',()=>{
  const{g,p}=arena('gubo'),enemy=g.makeChampion('faust',1,20);Object.assign(enemy,{x:46,y:25,hp:10000,maxHp:10000,armor:0,lastDamageAt:999,lastAttackAt:999});
- assert.ok(g.attack(p,enemy));run(g,.1);p.attackCd=0;assert.ok(g.cast(p,'q',p));assert.ok(g.attack(p,enemy));run(g,.1);const at=g.time;assert.ok(g.cast(p,'r',enemy));run(g,1.19);
+ assert.ok(g.attack(p,enemy));run(g,.1);p.attackCd=0;assert.ok(g.cast(p,'a',p));assert.ok(g.attack(p,enemy));run(g,.1);const at=g.time;assert.ok(g.cast(p,'r',enemy));run(g,1.19);
  assert.equal(g.soundEvents.filter(e=>e.phase==='gubo-ultimate').length,0);run(g,.02);
  const rounds=g.soundEvents.filter(e=>e.kind==='shot'&&e.key==='gubo'),profiles=rounds.map(e=>recordingProfile(soundVoice(e)));assert.equal(rounds.length,3);assert.deepEqual(profiles.map(p=>p.id),['guboRifle','guboRifle','guboRifle']);assert.ok(profiles[0].pitch>profiles[1].pitch&&profiles[1].pitch>profiles[2].pitch);assert.ok(profiles[0].gain<profiles[1].gain&&profiles[1].gain<profiles[2].gain);assert.ok(rounds[2].at>=at+1.2-1e-6);
  const reload=g.soundEvents.filter(e=>e.kind==='reload');assert.equal(reload.length,1);assert.equal(recordingProfile(soundVoice(reload[0])).id,'jamilaReload');

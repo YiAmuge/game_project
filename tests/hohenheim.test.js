@@ -53,5 +53,5 @@ test('enemies entering an expanding electric bloom take damage',()=>{
  const {g,p}=quiet(),t=target(g,44);t.alive=false;t.respawnAt=Infinity;g.cast(p,'r',{x:44,y:7});const z=H.activeZone(g,p);run(g,.5);t.alive=true;t.x=44;t.y=7;const hp=t.hp;run(g,.5);assert.ok(t.hp<hp);close(z.x,44);
 });
 test('Ahab cover and guard both include allies within eight units and reject allies just outside eight',()=>{
- for(const x of [47.99,48.01]){const {g,p}=quiet('ahab'),t=target(g,44),a=target(g,x,7,0);t.state.harpoon={source:p.id,team:0,until:10};const hp=t.hp;g.deal(a,t,100,{fixed:true,proc:false});close(hp-t.hp,x<48?130:100);close(skillTargeting(g,p,'q').radius,8);p.qCd=0;g.cast(p,'q',p);assert.equal(guardAlly(g,p),x<48?a:null);}
+ for(const x of [47.99,48.01]){const {g,p}=quiet('ahab'),t=target(g,44),a=target(g,x,7,0);t.state.harpoon={source:p.id,team:0,until:10};const hp=t.hp;g.deal(a,t,100,{fixed:true,proc:false});close(hp-t.hp,x<48?130:100);close(skillTargeting(g,p,'a').radius,8);p.aCd=0;g.cast(p,'a',p);assert.equal(guardAlly(g,p),x<48?a:null);}
 });

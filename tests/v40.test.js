@@ -33,15 +33,15 @@ test('multi-charge skills expose the next recharge timer while a usable charge r
  for(const key of ['nelly','sora']){const {g,p}=arena(key);if(key==='sora'){p.state.unlock=5;g.cast(p,'r',p);p.buffs.soraEgo=Infinity;}const interval=key==='sora'?6:5;assert.deepEqual(skillCharges(g,p,'q'),{current:2,max:2,remaining:0});assert.ok(g.cast(p,'q',{x:41,y:7}));run(g,.25);const partial=skillCharges(g,p,'q');assert.equal(partial.current,1);assert.ok(partial.remaining>interval-.3&&partial.remaining<interval-.1);close(p.qCd,0);assert.ok(g.cast(p,'q',{x:42,y:7}));run(g,.25);assert.equal(skillCharges(g,p,'q').current,0);assert.ok(p.qCd>4);run(g,interval-.49);assert.equal(skillCharges(g,p,'q').current,1);assert.ok(skillCharges(g,p,'q').remaining>interval-.1);close(p.qCd,0);run(g,interval);assert.deepEqual(skillCharges(g,p,'q'),{current:2,max:2,remaining:0});assert.equal(skillCharges(g,p,'r'),null);}
 });
 test('Gregor mutation blocks new stacks for thirty seconds from activation',()=>{
- const {g,p}=arena('gregor');gregorStack(g,p,12);close(p.state.mutateReady,30);close(g.passiveCooldown(p),30);run(g,5.1);assert.equal(g.buff(p,'mutant'),false);g.time=15;gregorStack(g,p,12);assert.equal(p.state.mutations,0);g.time=29.999;gregorStack(g,p,12);assert.equal(p.state.mutations,0);g.time=30;gregorStack(g,p,12);assert.ok(g.buff(p,'mutant'));close(p.state.mutateReady,60);
+ const {g,p}=arena('gregor');gregorStack(g,p,7);g.cast(p,'a',p);close(p.state.mutateReady,30);close(g.passiveCooldown(p),30);run(g,5.1);assert.equal(g.buff(p,'mutant'),false);g.time=15;gregorStack(g,p,7);g.cast(p,'a',p);assert.equal(p.state.mutations,0);g.time=29.999;gregorStack(g,p,7);g.cast(p,'a',p);assert.equal(p.state.mutations,0);g.time=30;gregorStack(g,p,7);g.cast(p,'a',p);assert.ok(g.buff(p,'mutant'));close(p.state.mutateReady,60);
 });
 test('Nelly arrives on the approach side in front of her target without changing the opening hit or held mark',()=>{
- for(const angle of [0,Math.PI/2,Math.PI,-Math.PI/2]){const {g,p}=arena('nelly');p.y=20;const from={x:p.x,y:p.y},t=target(g,p.x+Math.cos(angle)*4,p.y+Math.sin(angle)*4),hp=t.hp;assert.ok(g.cast(p,'r',t));assert.ok((p.x-t.x)*(from.x-t.x)+(p.y-t.y)*(from.y-t.y)>0);assert.ok(canOccupy(g,p,p,{phaseEnemies:false}));assert.ok(hp-t.hp>0);assert.equal(t.state.nellyMarks[p.id].hold,3);assert.ok(g.stat(t,'root'));}
+ for(const angle of [0,Math.PI/2,Math.PI,-Math.PI/2]){const {g,p}=arena('nelly');p.y=20;const from={x:p.x,y:p.y},t=target(g,p.x+Math.cos(angle)*4,p.y+Math.sin(angle)*4),hp=t.hp;assert.ok(g.cast(p,'r',t));assert.ok((p.x-t.x)*(from.x-t.x)+(p.y-t.y)*(from.y-t.y)>0);assert.ok(canOccupy(g,p,p,{phaseEnemies:false}));assert.ok(hp-t.hp>0);assert.equal(t.state.nellyMarks[p.id].hold,3);assert.equal(g.stat(t,'root'),0);}
 });
 test('Nelly searches the same front half when terrain blocks the direct arrival',()=>{
  const {g,p}=arena('nelly'),t=target(g);g.map.walls=[{x:42.4,y:7.25,w:1,h:.6}];assert.ok(g.cast(p,'r',t));assert.ok(p.x<t.x);assert.ok(!g.blocked(p.x,p.y,p.radius));
 });
 test('Dongbaek body aura has no drifting petal layer and Gubo targeting marks allies as well as enemies',()=>{
- const {g,p}=arena('dongbaek');g.cast(p,'q',p);const aura=championPresentation(g,p).aura;assert.equal(aura.rimOnly,true);assert.equal(aura.anchor,undefined);
+ const {g,p}=arena('dongbaek');g.cast(p,'a',p);const aura=championPresentation(g,p).aura;assert.equal(aura.rimOnly,true);assert.equal(aura.anchor,undefined);
  for(const team of [0,1]){const a=arena('gubo'),t=target(a.g,44,7,team);a.p.state.guboAim={target:t,until:2};const vfx=new ChampionVFX({}),c={save(){},restore(){},translate(){},scale(){}};let calls=0;vfx.guboReticle=()=>calls++;vfx.body(c,{scale:40,worldToScreen:()=>({x:0,y:0})},t,a.g,true);assert.equal(calls,1);}
 });

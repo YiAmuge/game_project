@@ -15,8 +15,8 @@ function target(g,x=32,y=20){const t=g.makeChampion('faust',1,9);Object.assign(t
 test('Sinclair basic reaches both sides of a 2.5-unit forward 150-degree sector while missing the rear and distant targets',()=>{
  const {g,e}=arena('sinclair'),front=target(g,31.8),left=target(g,30+1.8*Math.cos(1.2),20+1.8*Math.sin(1.2)),right=target(g,30+1.8*Math.cos(1.2),20-1.8*Math.sin(1.2)),back=target(g,29),far=target(g,33);g.attack(e,{x:36,y:20});for(const t of [front,left,right])assert.ok(t.hp<100000);for(const t of [back,far])assert.equal(t.hp,100000);close(g.attackRange(e),2.5);const fx=g.effects.find(f=>f.source===e.id&&f.damageKind==='basic'&&f.shape);close(fx.shape.range,2.5);close(fx.shape.spread,150*Math.PI/180);
 });
-test('Gubo Q keeps the same range and cannot hit the former extended-range target',()=>{
- const {g,e}=arena('gubo'),range=g.attackRange(e),t=target(g,e.x+range*1.15);g.cast(e,'q',e);close(g.attackRange(e),range);g.attack(e,t);assert.equal(g.projectiles[0].damage,288);run(g,.8);assert.equal(t.hp,100000);assert.ok(g.buff(e,'guboReload'));
+test('Gubo auxiliary keeps the same range and cannot hit the former extended-range target',()=>{
+ const {g,e}=arena('gubo'),range=g.attackRange(e),t=target(g,e.x+range*1.15);g.cast(e,'a',e);close(g.attackRange(e),range);g.attack(e,t);assert.equal(g.projectiles[0].damage,288);run(g,.8);assert.equal(t.hp,100000);assert.ok(g.buff(e,'guboReload'));
 });
 test('Kim extends the sword forward and trembles deterministically while keeping the torso inside its blade',()=>{
  const {g,e}=arena('kim'),t=target(g);g.cast(e,'q',t);run(g,.2);const camera=new Camera25D();let previous;

@@ -55,7 +55,7 @@ function shockwave(g,p,r,cracks=false,owner){
 export function basic(g,e,p,d){
  if(e.key!=='sora')return false;
  if(ego(g,e)){const strike=()=>{if(!ego(g,e))return;g.action(e,'basic',()=>area(g,e,e,g.attackRange(e),0,t=>g.deal(e,t,SORA.egoDamage)));};strike();g.schedule(e,SORA.egoHitDelay,strike);g.effects.push({source:e.id,theme:'sora',type:'soraClaw',x:e.x,y:e.y,r:g.attackRange(e),angle:Math.atan2(d.y,d.x),circle:true,life:.3,maxLife:.3});}
- else {const impact=basicImpact(g,e,d);if(g.clearLine(e,impact)){area(g,e,impact,impact.r,0,t=>{if(g.clearLine(e,t))g.deal(e,t,SORA.basicDamage);});shockwave(g,impact,impact.r,false,e);}}
+ else {const impact=basicImpact(g,e,d);if(g.clearLine(e,impact)){area(g,e,impact,impact.r,0,t=>{if(g.clearLine(e,t))quietStrike(g,e,t,SORA.basicDamage,1);});shockwave(g,impact,impact.r,false,e);}}
  return true;
 }
 function trail(g,e,origin){
@@ -92,7 +92,7 @@ export function cast(g,e,slot,p,d){
   g.startMotion(e,d,length,{kind:'leap',ignoreWalls:true,arcHeight:3,minDuration:length/8,phaseEnemies:true,onComplete:()=>shockwave(g,e,SORA.qWidth,true,e),onStep:(from,to)=>{
    const target=g.units.filter(t=>g.hostile(e,t)&&segmentDistance(t,from,to)<=SORA.qWidth+t.radius&&g.clearLine(e,t)).sort((a,b)=>distance(from,a)-distance(from,b))[0];
    if(!target||stopped.size)return;stopped.add(target.id);const refill=marked(g,e,target),fallback=e.motion?.lastClear;delete e.motion;settleBody(g,e,fallback);
-   g.deal(e,target,SORA.qDamage);g.status(target,'stun',1,1,e);g.addShield(e,SORA.qShield,`sora-dash-${e.id}`,2);if(refill)e.ammo=Math.min(g.ammoCap(e),e.ammo+1);
+   quietStrike(g,e,target,SORA.qDamage,2);g.status(target,'stun',1,1,e);g.addShield(e,SORA.qShield,`sora-dash-${e.id}`,2);if(refill)e.ammo=Math.min(g.ammoCap(e),e.ammo+1);
    shockwave(g,target,SORA.qWidth,true,e);
   }});
  }
@@ -123,4 +123,11 @@ export function onDeath(g,e){if(e.key==='sora')restoreGuard(e);}
 export function abilityInfo(g,e){
  if(e.key!=='sora')return {};const transformed=ego(g,e),c=championDescription(e.key,transformed);
  return {basic:c.basic,tactical:c.tactical,ultimate:transformed?'':ready(g,e)?'개화 E.G.O::대행':'단말기로 정해진 지령',qText:c.qText,rText:transformed?'':ready(g,e)?c.baseUltimates[1].description:c.baseUltimates[0].description};
+}
+
+function quietStrike(g,e,t,base,seconds){
+ const quiet=e.state.quietUntil>g.time;
+ if(quiet)delete e.state.quietUntil;
+ g.deal(e,t,base+(quiet?seconds*20:0));
+ if(quiet)g.status(t,'silence',1,seconds,e);
 }

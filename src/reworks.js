@@ -19,7 +19,7 @@ export function rectangle(g,e,d,range,width,damage,hit=()=>{}){
 export function heathCharge(g,e,point){
  const elapsed=Math.max(0,g.time-(e.state.chargeAt??g.time)),progress=instantCharge(g,e)?1:clamp(elapsed/1.5,0,1),range=.5+6.5*progress,d=g.aim(e,point),len=Math.min(range,Math.max(.5,distance(e,point)));
  const landing=g.safeLanding(e,{x:e.x+d.x*len,y:e.y+d.y*len},len);
- return {elapsed,progress,range,ready:true,radius:1.8,damage:80+170*progress,stun:progress<.5?0:progress,landing};
+ return {elapsed,progress,range,ready:true,radius:1.8,damage:75+125*progress,stun:0,landing};
 }
 export function cancelHeath(e){if(e.key==='heathcliff'){delete e.state.chargeAt;delete e.state.chargeAim;}}
 export function releaseHeath(g,e,p){
@@ -38,7 +38,7 @@ export function faust(g,e,slot,p,d){
    const away=direction(e,t),len=Math.max(0,5+t.radius+.18-distance(e,t));
    g.startMotion(t,away,len,{kind:'knock',source:e,speed:18,forcedMaxSpeed:18});
    if(e.level>=Bough.maxLevel(e))g.status(t,'slow',.2,1.5,e);
-  });g.addBuff(e,'explore',4);
+  });
  }else{
   const len=Math.min(10,distance(e,p)),delay=1.25;e.channelUntil=e.level>=Bough.maxLevel(e)?g.time:g.time+delay;
   g.pending.push({type:'burst',source:e,x:e.x+d.x*len,y:e.y+d.y*len,r:4.8,at:g.time+delay,windup:delay,autonomous:e.level>=Bough.maxLevel(e),damage:680});
@@ -107,7 +107,7 @@ export function finishInsight(g,e){
  const s=e.state;if(s.insightUntil===undefined)return;
  delete s.insightUntil;delete e.buffs.insight;e.shields=e.shields.filter(a=>a.source!==`insight-${e.id}`);e.phaseEnemiesUntil=0;settleBody(g,e,s.insightOrigin);delete s.insightOrigin;
  for(const t of g.champions(e.team).filter(t=>t.alive&&distance(t,e)<=6))g.heal(e,t,500+5*g.bonusHealthPercent(e),false,{skillHeal:true,healingKey:s.insightHealingEvent?.key,startedAt:s.insightHealingEvent?.at});
- for(const t of g.units)if(g.hostile(e,t)&&distance(t,e)<=6+t.radius&&g.clearLine(e,t))g.deal(e,t,150,{damageKind:'skill',sound:{slot:'q',element:'water'}});
+
  g.emitSound?.('water',e,{slot:'q',phase:'healing-ripple'});
  g.effects.push({type:'hongluRipple',source:e.id,theme:'honglu',x:e.x,y:e.y,r:6,life:.8,maxLife:.8});
 }

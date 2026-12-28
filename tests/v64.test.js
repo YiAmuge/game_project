@@ -55,7 +55,7 @@ test('Hong Lu waterfall lasts three seconds and care uses his old mist presentat
  const{g,p}=arena('honglu'),a=hero(g,{team:0,x:41,hp:100});g.cast(p,'r',p);near(g.zones[0].until-g.time,3);assert.ok(g.buff(a,'hongluCare'));assert.equal(championPresentation(g,a).aura.form,'mist');run(g,3.01);assert.equal(g.zones.some(z=>z.kind==='waterfall'),false);
 });
 test('Marton ranged impacts are full circles and Sinclair previews the actual 2.5-range 150-degree sector',()=>{
- const{g,p}=arena('marton');g.attack(p,{x:45,y:25});const fx=g.effects.find(f=>f.type==='burst');assert.deepEqual(visualShape(fx),{kind:'circle',range:2.2});const b=arena('sinclair'),arcs=[],c=context();c.arc=(...args)=>arcs.push(args);preview({ctx:c,circle(){},polygon(){},text(){}},b.p,b.g);near(arcs[0][2],2.5);near(arcs[0][4]-arcs[0][3],150*Math.PI/180);
+ const{g,p}=arena('marton');g.cast(p,'q',{x:45,y:25});const fx=g.effects.find(f=>f.type==='burst');assert.deepEqual(visualShape(fx),{kind:'circle',range:2.2});const b=arena('sinclair'),arcs=[],c=context();c.arc=(...args)=>arcs.push(args);preview({ctx:c,circle(){},polygon(){},text(){}},b.p,b.g);near(arcs[0][2],2.5);near(arcs[0][4]-arcs[0][3],150*Math.PI/180);
 });
 test('north needles spawn beyond the center timer and the king appears at exactly 3:30',()=>{
  const g=new Game('faust','top',{seed:64});g.time=90;Sewing.tick(g);const needles=g.units.filter(e=>e.camp==='needle');assert.equal(needles.length,2);assert.ok(needles.every(n=>Math.hypot(n.x-MAP_CENTER.x,n.y-Sewing.NORTH_CAMP.y)>2));const timer=g.campTimers({upcoming:true}).find(t=>t.upcoming);near(timer.seconds,120);g.time=209.999;Sewing.tick(g);assert.equal(g.sewingKingSpawned,false);g.time=210;Sewing.tick(g);assert.ok(g.sewingKingSpawned);assert.equal(g.campTimers({upcoming:true}).some(t=>t.upcoming),false);
@@ -82,11 +82,11 @@ test('mobile Ppui basic selects enemies regardless of nearby allied injuries',()
  const{g,p}=arena('ppui'),foe=hero(g,{x:42}),ally=hero(g,{team:0,x:43,hp:100});assert.equal(mobileAutoAim(g,p).target,foe);ally.hp=ally.maxHp;assert.equal(mobileAutoAim(g,p).target,foe);
 });
 test('mobile Queequeg tether and Hong Lu waterfall prioritize the lowest-health nearby ally',()=>{
- for(const[key,slot]of[['queequeg','q'],['honglu','r']]){const{g,p}=arena(key),a=hero(g,{team:0,x:42,hp:8000}),b=hero(g,{team:0,x:45,hp:500});hero(g,{x:41});assert.equal(mobileAutoAim(g,p,slot).target,b);assert.ok(a.alive);}
+ for(const[key,slot]of[['queequeg','a'],['honglu','r']]){const{g,p}=arena(key),a=hero(g,{team:0,x:42,hp:8000}),b=hero(g,{team:0,x:45,hp:500});hero(g,{x:41});assert.equal(mobileAutoAim(g,p,slot).target,b);assert.ok(a.alive);}
 });
 test('mobile Gubo basic and ultimate prioritize a visible allied execution target even outside range',()=>{
  const{g,p}=arena('gubo'),foe=hero(g,{x:42}),ally=hero(g,{team:0,x:44,hp:100});for(const slot of['basic','r'])assert.equal(mobileAutoAim(g,p,slot).target,ally);ally.x=60;assert.equal(mobileAutoAim(g,p).target,ally);ally.alive=false;assert.equal(mobileAutoAim(g,p).target,foe);
 });
 test('mobile manual drag uses camera projection and supports both close melee aim and full-range direction',()=>{
- const{g,p}=arena('marton'),camera=new Camera25D();camera.update(844,390,p);const close=mobileManualAim(g,p,'basic',18,0,camera),far=mobileManualAim(g,p,'basic',60,0,camera);near(Math.hypot(close.x-p.x,close.y-p.y),1.5);near(Math.hypot(far.x-p.x,far.y-p.y),5);assert.ok(far.x>p.x);
+ const{g,p}=arena('marton'),camera=new Camera25D();camera.update(844,390,p);const close=mobileManualAim(g,p,'basic',18,0,camera),far=mobileManualAim(g,p,'basic',60,0,camera);near(Math.hypot(close.x-p.x,close.y-p.y),.81);near(Math.hypot(far.x-p.x,far.y-p.y),2.7);assert.ok(far.x>p.x);
 });

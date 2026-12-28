@@ -18,8 +18,8 @@ test('basic and reload timings use rounded clocks and Meis precise 0.15/0.75-sec
 test('Ezra completes her base reload at 2.5 seconds and keeps the fifteen-percent empty-magazine shield only',()=>{
  const{g,p}=arena();select(p,3);p.ammo=1;p.hp=500;assert.ok(g.attack(p,{x:42,y:20}));near(g.shield(p),p.maxHp*.15);assert.ok(p.shields.every(s=>!s.source.startsWith('ezra-basic-')));advance(g,2.49);assert.equal(p.ammo,0);advance(g,.02);assert.equal(p.ammo,4);
 });
-for(const[key,len,damage]of[['don',3.5,230],['starbuck',3.75,200]])test(`${key} uses the extended dash as its exact 1.5-wide damage corridor`,()=>{
- const{g,p}=arena(key),yes=target(g,40+len-.05,20.72),no=target(g,41,20.86),behind=target(g,39.5,20);near(g.attackRange(p),len);assert.ok(g.attack(p,g.input.aim));advance(g,.7);near(p.x,40+len);near(yes.maxHp-yes.hp,factor(p,damage));near(no.hp,no.maxHp);near(behind.hp,behind.maxHp);const f=g.effects.find(f=>f.shape?.kind==='rect');if(f)near(f.shape.width,1.5);
+for(const[key,len,damage]of[['don',3.5,230],['starbuck',3.75,200]])test(`${key} uses the attack range as its exact 1.5-wide damage corridor`,()=>{
+ const{g,p}=arena(key),yes=target(g,40+len-.05,20.72),no=target(g,41,20.86),behind=target(g,39.5,20);near(g.attackRange(p),len);assert.ok(g.attack(p,g.input.aim));advance(g,.7);near(p.x,key==='don'?40+len:40);near(yes.maxHp-yes.hp,factor(p,damage));near(no.hp,no.maxHp);near(behind.hp,behind.maxHp);const f=g.effects.find(f=>f.shape?.kind==='rect');if(f)near(f.shape.width,1.5);
 });
 test('Sinclair has 2.5 reach and a 150-degree fan',()=>{
  const{g,p}=arena('sinclair'),at=a=>target(g,40+Math.cos(a*Math.PI/180)*2.45,20+Math.sin(a*Math.PI/180)*2.45),inside=at(74),outside=at(76);near(g.attackRange(p),2.5);near(basicFanAngle('sinclair'),150*Math.PI/180);g.attack(p,g.input.aim);near(inside.maxHp-inside.hp,factor(p,210));near(outside.hp,outside.maxHp);

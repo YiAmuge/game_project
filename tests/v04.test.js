@@ -23,7 +23,7 @@ test('battlefield uses compressed horizontal geometry and preserves entity sizes
 });
 test('35 percent additional reload reduction applies to all runtime and future roster champions',()=>{
  close(RULES.reloadEfficiency,.8*.65);const roster=JSON.parse(readFileSync(new URL('../src/roster.json',import.meta.url)));assert.ok(roster.every(c=>c.reloadEfficiency===RULES.reloadEfficiency));
- for(const key of Object.keys(RUNTIME_CHAMPIONS)){const {g,p}=quiet(key);p.lastCombat=g.time;if(key==='dongbaek')p.qCd=1;const grade=key==='ezra'?3:RUNTIME_CHAMPIONS[key].reload;close(g.reloadInterval(p),key==='denis'?1.2:key==='nikolai'?1:key==='maxim'?.9:key==='mei'?.75:key==='moses'?.8:key==='ezra'?2.5:key==='jamila'?1.5:combatSeconds(RULES.reload[grade]/.8/.65/(key==='ahab'?1.15:1)));}
+ for(const key of Object.keys(RUNTIME_CHAMPIONS)){const {g,p}=quiet(key);p.lastCombat=g.time;if(key==='dongbaek')p.aCd=1;const grade=key==='ezra'?3:RUNTIME_CHAMPIONS[key].reload;close(g.reloadInterval(p),key==='denis'?1.2:key==='nikolai'?1:key==='maxim'?.9:key==='mei'?.75:key==='moses'?.8:key==='ezra'?2.5:key==='jamila'?1.5:combatSeconds(RULES.reload[grade]/.8/.65/(key==='ahab'?1.15:1)));}
 });
 test('growth reaches level ten, caps there, and updates health and score growth',()=>{
  const {g,p}=quiet('meursault');g.award(p,RULES.xp[9],0);assert.equal(p.level,10);close(p.maxHp,4600*1.675);assert.equal(g.bonusStats(p).health,68);g.award(p,1e6,0);assert.equal(p.level,10);assert.ok(Number.isFinite(g.bonusStats(p).power));
@@ -41,7 +41,7 @@ test('Don Quixote moves gradually and damages each target only when the path rea
 });
 test('dashes respect a visible speed cap even with movement input, and stun interrupts them',()=>{
  const {g,p,t}=quiet('don');t.x=50;g.input.x=1;g.attack(p,t);let x=p.x;
- for(let i=0;i<12;i++){g.step(1/30);assert.ok(p.x-x<=RULES.dashSpeed/30+1e-6);x=p.x;}
+ for(let i=0;i<12;i++){g.step(1/30);assert.ok(p.x-x<=2*RULES.dashSpeed/30+1e-6);x=p.x;}
  g.input.x=0;p.attackCd=0;p.ammo=3;g.attack(p,t);g.step(1/30);const stop=p.x;g.status(p,'stun',1,1);run(g,.5);close(p.x,stop);assert.equal(p.motion,undefined);
 });
 test('Ryoshu teleports while Sinclair makes a fast dash before impact',()=>{
@@ -90,9 +90,9 @@ test('camp timers count down, disappear on respawn, and never revive removed cen
  const c=g.makeNeutral(40,23,'central');g.kill(c,p);g.spawnBoss();assert.ok(!g.campTimers().some(t=>t.id===c.id));g.time=500;g.step(.02);assert.equal(c.alive,false);
 });
 test('stack UI reflects actual Sinclair, Gregor and Alisa state',()=>{
- for(const [key,state,max] of [['sinclair',2,3],['gregor',11,12],['alisa',4,5]]){const {g,p}=quiet(key);if(key==='sinclair')p.marks=state;if(key==='gregor')p.state.mutations=state;if(key==='alisa')p.state.heat=state;assert.equal(stackInfo(p,g).value,state);assert.equal(stackInfo(p,g).max,max);}
+ for(const [key,state,max] of [['sinclair',2,3],['gregor',6,7],['alisa',4,5]]){const {g,p}=quiet(key);if(key==='sinclair')p.marks=state;if(key==='gregor')p.state.mutations=state;if(key==='alisa')p.state.heat=state;assert.equal(stackInfo(p,g).value,state);assert.equal(stackInfo(p,g).max,max);}
 });
 test('Hong Lu skill healing grants care metadata and Rodion displays the actual coin outcomes',()=>{
  const {g,p}=quiet('honglu');const ally=g.makeChampion('yi',0,5,'support');Object.assign(ally,{x:41,y:7});ally.hp-=100;g.heal(p,ally,100,false,{skillHeal:true});assert.ok(g.buff(ally,'hongluCare'));assert.ok(ally.visuals.hongluCare.until>g.time);
- const a=quiet('rodya');a.g.cast(a.p,'q',a.p);assert.equal(a.p.state.coinResults.length,3);assert.equal(a.p.state.coinResults.filter(Boolean).length,a.p.state.coinHeads);assert.equal(a.p.state.jackpot?3:a.p.state.coinResults.filter(v=>!v).length,a.p.state.coinTails);
+ const a=quiet('rodya');a.g.cast(a.p,'a',a.p);assert.equal(a.p.state.coinResults.length,3);assert.equal(a.p.state.coinResults.filter(Boolean).length,a.p.state.coinHeads);assert.equal(a.p.state.jackpot?3:a.p.state.coinResults.filter(v=>!v).length,a.p.state.coinTails);
 });

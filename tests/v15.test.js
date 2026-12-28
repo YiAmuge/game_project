@@ -37,22 +37,22 @@ test('Ppui direct basics fire three 60-damage nails and ally hits no longer add 
  const {g,p}=quiet('ppui'),t=target(g),shots=[],bullet=g.bullet.bind(g);g.bullet=(...a)=>{if(a[0]===p)shots.push(a);return bullet(...a);};g.attack(p,t);run(g,.22);assert.equal(shots.length,3);assert.ok(shots.every(a=>a[2]===60));
  const a=target(g,41,8,0);p.attackCd=0;p.ammo=1;g.attack(p,a);run(g,.22);shots.length=0;g.attack(a,t);run(g,.22);assert.equal(shots.length,0);
 });
-test('Ppui tactical heals its complete group using each targets maximum health',()=>{
- const {g,p}=quiet('ppui');const a=g.makeChampion('faust',0,7),b=g.makeChampion('yi',0,8);for(const [t,x]of [[a,42],[b,44]])Object.assign(t,{x,y:7,hp:1000,maxHp:10000,lastDamageAt:100});g.canNaturalHeal=()=>false;g.inSpawn=()=>false;g.cast(p,'q',p);run(g,3);for(const t of[a,b])close(t.hp,1000+10*(25+t.maxHp*.015)*.82*.9);
+test('Ppui auxiliary heals its complete group using each targets maximum health',()=>{
+ const {g,p}=quiet('ppui');const a=g.makeChampion('faust',0,7),b=g.makeChampion('yi',0,8);for(const [t,x]of [[a,42],[b,44]])Object.assign(t,{x,y:7,hp:1000,maxHp:10000,lastDamageAt:100});g.canNaturalHeal=()=>false;g.inSpawn=()=>false;g.cast(p,'a',p);run(g,3);for(const t of[a,b])close(t.hp,1000+10*(25+t.maxHp*.015)*.82*.9);
 });
 test('Ppui ultimate heals exactly forty percent of actual health damage across its five waves',()=>{
  const {g,p}=quiet('ppui'),t=target(g,43,7);p.hp-=1000;const hp=p.hp;g.cast(p,'r',t);run(g,2.1);close(p.hp-hp,(t.maxHp-t.hp)*.4);
 });
 test('Gregor mutation expands range, has fixed stride and a thirty-second gate',()=>{
- const {g,p}=quiet('gregor'),range=g.attackRange(p),speed=g.speed(p);gregorStack(g,p,12);close(g.attackRange(p)/range,1.3);close(g.speed(p)-speed,speed*.1);close(p.state.mutateReady,30);g.attack(p,{x:48,y:7});close(g.speed(p)-speed,speed*.1);run(g,1.01);close(g.speed(p)-speed,speed*.1);run(g,4);gregorStack(g,p,12);assert.equal(g.buff(p,'mutant'),false);run(g,25);gregorStack(g,p,12);assert.ok(g.buff(p,'mutant'));
+ const {g,p}=quiet('gregor'),range=g.attackRange(p),speed=g.speed(p);gregorStack(g,p,7);g.cast(p,'a',p);close(g.attackRange(p)/range,1.3);close(g.speed(p)-speed,speed*.1);close(p.state.mutateReady,30);g.attack(p,{x:48,y:7});close(g.speed(p)-speed,speed*.1);run(g,1.01);close(g.speed(p)-speed,speed*.1);run(g,4);gregorStack(g,p,7);g.cast(p,'a',p);assert.equal(g.buff(p,'mutant'),false);run(g,25);gregorStack(g,p,7);g.cast(p,'a',p);assert.ok(g.buff(p,'mutant'));
 });
 test('Gregor infestation hits radius 5.5 and reduces max health up to fifteen percent, restoring after three seconds',()=>{
- const {g,p}=quiet('gregor'),t=target(g,45.3,7),hp=t.maxHp;gregorStack(g,p,12);run(g,2.51);assert.equal(t.plague.stacks,5);close(t.maxHp,hp*.85);assert.ok(t.hp<=t.maxHp);
+ const {g,p}=quiet('gregor'),t=target(g,45.3,7),hp=t.maxHp;gregorStack(g,p,7);g.cast(p,'a',p);run(g,2.51);assert.equal(t.plague.stacks,5);close(t.maxHp,hp*.85);assert.ok(t.hp<=t.maxHp);
  p.x=30;run(g,3.02);assert.equal(t.plague,undefined);close(t.maxHp,hp);
 });
 test('Gregor tactical now pulls near and far enemies to the same front position using visible motion',()=>{
  for(const x of [41.3,44]){const {g,p}=quiet('gregor'),t=target(g,x,7);g.cast(p,'q',{x:48,y:7});assert.ok(t.motion?.forced);assert.equal(t.x,x);run(g,1);close(t.x,41.11);}
 });
 test('Gregor ultimate uses two seven-range 165-degree cones and two 250 base heals',()=>{
- const {g,p}=quiet('gregor'),t=target(g,46,7);p.hp-=1500;const hp=p.hp;g.cast(p,'r',{x:48,y:7});run(g,.4);assert.ok(t.hp<t.maxHp);close(p.hp-hp,500*.82*.9);assert.ok(g.effects.filter(e=>e.type==='slash').every(e=>e.r===7&&e.spread===FAN_ANGLE));
+ const {g,p}=quiet('gregor'),t=target(g,46,7);p.hp-=1500;const hp=p.hp;g.cast(p,'r',{x:48,y:7});run(g,.4);assert.ok(t.hp<t.maxHp);close(p.hp-hp,500*.82*.9+p.maxHp/1.06*.06);assert.ok(g.effects.filter(e=>e.type==='slash').every(e=>e.r===7&&e.spread===FAN_ANGLE));
 });

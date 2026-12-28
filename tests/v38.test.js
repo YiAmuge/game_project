@@ -22,10 +22,10 @@ test('long weapon grips move halfway from center toward the rear, leaving 50 per
  close(WEAPON_ART.honglu[1],2.65);close(HANDLE_EXTENSIONS.hongluGlaive.scale,1.25);close(WEAPON_ART.sora[1],.84*.75);close(SORA_CLAW_LENGTH,1.65*.8*.88);assert.ok(ISHMAEL_SHIELD_LENGTH<.5);
  const {g,p}=arena('honglu');close(g.attackRange(p),2.7);
 });
-test('Marton distinguishes ranged root attacks from melee swings without changing their damage',()=>{
- const {g,p}=arena('marton'),t=target(g);const hp=t.hp;assert.ok(g.attack(p,t));assert.equal(p.state.martonGroundStrike,p.attackSerial);close(hp-t.hp,damageFormula(100,CHAMPIONS.marton.power,1)*g.powerScale(p));assert.equal(p.motion,undefined);
+test('Marton distinguishes tactical root strikes from melee swings',()=>{
+ const {g,p}=arena('marton'),t=target(g);const hp=t.hp;assert.ok(g.cast(p,'q',t));assert.equal(p.state.martonGroundStrike,p.attackSerial);close(hp-t.hp,damageFormula(120,CHAMPIONS.marton.power,1)*g.powerScale(p));assert.equal(p.motion,undefined);
  const pose=equipmentPose(g,p),a=groundStrikePose(pose,2.4,.25,0),b=groundStrikePose(pose,2.4,.25,.11);assert.ok(a.headY<pose.origin.y);assert.ok(b.headY>pose.origin.y);close(a.angle,Math.PI/2);close(b.angle,a.angle);assert.ok(b.hand.y>a.hand.y);
- p.attackCd=0;p.ammo=3;t.x=p.x+1;assert.ok(g.attack(p,t));assert.equal(p.state.martonGroundStrike,null);assert.ok(g.buff(p,'martonStride'));
+ p.attackCd=0;p.ammo=3;t.x=p.x+1;assert.ok(g.attack(p,t));assert.equal(p.state.martonGroundStrike,undefined);assert.ok(g.buff(p,'martonStride'));
 });
 test('Ahab keeps an instant relocation and adds an origin-to-destination visual trail that expires',()=>{
  const {g,p}=arena('ahab'),from={x:p.x,y:p.y};assert.ok(g.cast(p,'r',{x:46,y:7}));close(p.x,46);close(p.y,7);assert.equal(p.motion,undefined);assert.deepEqual(p.state.ahabUlt.origin,from);
@@ -48,6 +48,6 @@ test('Gubo bullets start at the original body origin without changing projectile
  const fx=new ProjectileVFX({}),start=fx.position(bullet,g,camera,.95),origin=camera.worldToScreen(bullet.origin,.95);assert.deepEqual(start,origin);assert.deepEqual(fields.map(k=>bullet[k]),before);
  g.time=.15;const point=fx.position(bullet,g,camera,.95);close(point.x,start.x);close(point.y,start.y);assert.deepEqual(fields.map(k=>bullet[k]),before);
 });
-test('Dongbaek tactical body rim suppresses floating petals while shield and movement rules remain intact',()=>{
- const {g,p}=arena('dongbaek');g.cast(p,'q',p);assert.equal(championPresentation(g,p).aura.rimOnly,true);assert.ok(g.shield(p)>0);assert.ok(g.buff(p,'flowerStride'));g.time=3.01;assert.equal(g.buff(p,'flowerStride'),false);
+test('Dongbaek auxiliary body rim suppresses floating petals while shield and movement rules remain intact',()=>{
+ const {g,p}=arena('dongbaek');g.cast(p,'a',p);assert.equal(championPresentation(g,p).aura.rimOnly,true);assert.ok(g.shield(p)>0);assert.ok(g.buff(p,'flowerStride'));g.time=3.01;assert.equal(g.buff(p,'flowerStride'),false);
 });

@@ -105,7 +105,7 @@ CHAMPIONS.outis.damage=215;CHAMPIONS.alisa.damage=100;
 
 CHAMPIONS.honglu.q=10;CHAMPIONS.queequeg.q=.7;CHAMPIONS.don.q=8;CHAMPIONS.don.range=3.5;CHAMPIONS.starbuck.range=3.75;CHAMPIONS.sinclair.range=2.5;
 
-CHAMPIONS.marton.range=5;
+CHAMPIONS.marton.range=2.7;
 CHAMPIONS.queequeg.range=3;
 
 CHAMPIONS.meursault.range=2.6;
@@ -176,7 +176,7 @@ export const CHAMPION_ROLES={
  queen:['저격','지원','bottom'],nosferatu:['암살','저격','jungle'],
  kromer:['돌격','암살','top'],
  jamila:['저격','보호','bottom'],
- yi:['지원','방해','support'],faust:['저격','bottom'],sinclair:['암살','jungle'],don:['돌격','암살','top'],meursault:['보호','방해','top'],gubo:['저격','bottom'],kim:['보호','top'],queequeg:['지원','보호','support'],ppui:['지원','support'],gahwan:['방해','저격','support'],hohenheim:['저격','방해','bottom'],alisa:['암살','돌격','jungle'],marton:['보호','방해','top'],nelly:['암살','jungle'],myo:['암살','jungle'],rudolph:['저격','bottom'],dongbaek:['저격','bottom'],dongrang:['보호','top'],outis:['저격','암살','bottom'],heathcliff:['돌격','top'],ryoshu:['암살','jungle'],ishmael:['방해','보호','support'],honglu:['지원','support'],rodya:['방해','support'],gregor:['보호','top'],ahab:['저격','암살','bottom'],starbuck:['암살','방해','jungle'],sora:['암살','돌격','jungle'],yan:['방해','보호','support']
+ yi:['지원','방해','support'],faust:['저격','bottom'],sinclair:['암살','jungle'],don:['돌격','암살','top'],meursault:['보호','방해','top'],gubo:['저격','bottom'],kim:['보호','top'],queequeg:['지원','보호','support'],ppui:['지원','support'],gahwan:['방해','저격','support'],hohenheim:['저격','방해','bottom'],alisa:['암살','돌격','jungle'],marton:['보호','방해','top'],nelly:['암살','jungle'],myo:['암살','jungle'],rudolph:['저격','bottom'],dongbaek:['저격','bottom'],dongrang:['보호','top'],outis:['저격','암살','bottom'],heathcliff:['돌격','top'],ryoshu:['암살','jungle'],ishmael:['방해','보호','support'],honglu:['지원','support'],rodya:['방해','support'],gregor:['보호','top'],ahab:['저격','지원','bottom'],starbuck:['암살','방해','jungle'],sora:['암살','돌격','jungle'],yan:['방해','보호','support']
 };
 for(const [key,values] of Object.entries(CHAMPION_ROLES)){const c=CHAMPIONS[key];c.roles=values.slice(0,-1);c.role=c.roles[0];c.recommendedPosition=values.at(-1);}
 CHAMPIONS.yi.range=7.7;CHAMPIONS.yi.damage=100;CHAMPIONS.ryoshu.ammo=3;CHAMPIONS.nelly.range=1.8;CHAMPIONS.alisa.range=2;CHAMPIONS.alisa.healthMultiplier=.6;CHAMPIONS.alisa.damage=140;
@@ -199,12 +199,14 @@ export const AUGMENTS=[
  {key:'writtenOrder',group:'survival',name:'쪽지로 전해진 지령',text:'공격 적중 시 방어력 +5%, 최대 5중첩. 각 중첩은 5초 유지. 최대 중첩 중 일반 피해의 10%를 고정 피해로 전환하고 해당 고정 피해만큼 5초 보호막 획득, 최대 500 누적'},
  {key:'traumaGuard',group:'survival',name:'트라우마 방지장',text:'최대 체력 +5% · 방어력 +5% · 군중제어를 받을 때 해당 효과를 무효화하고 탄창 1개 충전. 재사용 대기시간 16초'},
  {key:'battleHaste',group:'tech',name:'사랑과 증오의 이름으로',text:'전투를 3초 이상 유지하면 스킬 가속 +25%. 비전투 시 해제'},
- {key:'cooldown15',group:'tech',name:'주민등록 마이크로칩',text:'전술기·궁극기 기본 재사용 대기시간 −15%'},
+ {key:'cooldown15',group:'tech',name:'주민등록 마이크로칩',text:'전술기·보조기·궁극기 기본 재사용 대기시간 −15%'},
  {key:'magazine2',group:'tech',name:'카포를 위하여',text:'최대 탄창 +2'},
  {key:'carrier',group:'tech',name:'딜리버리 캐리어',text:"스킬 가속 +3%·이동속도 +3%. 카테고리별 E.G.O 기프트 2개 제한을 해제한다. 구매 즉시 흡수되어 E.G.O 기프트 칸을 차지하지 않는다. 판매할 수 없으며 연습장에서만 판매할 수 있다."},
  {key:'maskDeLu',group:'tech',name:'마스크 드 루',text:'적에게 상태이상·디버프를 부여하면 남은 스킬 재사용 대기시간 20% 감소 및 빈 탄창 1개 충전. 재사용 대기시간 10초'},
  {key:'highRisk',group:'tech',name:'고위험 작전용 장비',text:'전투력 +5% · 방어력 +7%. 귀환 버튼 또는 PC의 B키를 누른 채 왼쪽으로 움직이면 귀환, 오른쪽으로 움직이면 침투를 선택한다. 침투 재사용 대기 중에도 귀환할 수 있다.\n\n침투\n어디서든 1.75초간 준비한 뒤 전장에서 사라진다. 시전 위치 중심 사거리 35 안에서 최대 10초 동안 착지점을 고른다.\nPC는 WASD, 모바일은 이동 조이스틱으로 위치를 옮긴다. 전술기 버튼·우클릭을 유지하면 정밀 이동하며, 기본공격으로 확정하면 0.5초 후 나타난다. 선택시간이 끝나면 선택점 근처의 유효한 지점으로 자동 착지한다.\n위치 선택 중 시야가 30% 넓어지고 정밀 이동 중에는 원래 시야로 돌아온다. 착지 후 2초간 이동속도 +10%. 성공 시 재사용 대기 75초, B 또는 귀환 버튼으로 취소 시 1.5초.'},
- {key:'adaptiveSpeed',group:'tech',name:'초정밀 시간 가속 장치',text:"거리 10을 이동할 때마다 전술기·궁극기의 남은 재사용 대기시간을 1.3초 줄인다. 발동 대기시간 5초."},
+ {key:'adaptiveSpeed',group:'tech',name:'초정밀 시간 가속 장치',text:"거리 10을 이동할 때마다 전술기·보조기·궁극기의 남은 재사용 대기시간을 1.3초 줄인다. 발동 대기시간 5초."},
 ];
 
 for(const [key,text] of Object.entries(CHAMPION_TEXT))Object.assign(RUNTIME_CHAMPIONS[key],text);
+
+for(const [key,q] of Object.entries({meursault:10,honglu:8,ishmael:10,rodya:10,gubo:13,ahab:10,queequeg:11,dongbaek:12,ppui:15,marton:10,alisa:8}))CHAMPIONS[key].q=q;

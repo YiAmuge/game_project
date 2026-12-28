@@ -12,22 +12,24 @@ export const ATTACK_CATEGORIES={champion:'챔피언',minion:'미니언',structur
 export const autoAimReach=spec=>(spec.range||0)+(spec.kind==='circle'||spec.kind==='self'?(spec.radius||0):spec.kind==='line'?(spec.impact||0):0);
 export const attackCategory=t=>t.kind==='champion'?'champion':['minion','trooper'].includes(t.kind)?'minion':['tower','core'].includes(t.kind)?'structure':t.kind==='neutral'?'creep':null;
 // Endpoint areas extend target acquisition, never the actual cast/projectile range.
-export const basicAimReach=(g,e)=>dashBasic(g,e)?(e.key==='ezra'?Ezra.attackReach(g,e):g.attackRange(e)+(e.key==='mei'?1.6:0))+DASH_ATTACK_REACH:e.key==='ezra'?Ezra.attackReach(g,e):e.key==='nosferatu'&&!e.state?.bloodfiend?6.8+(e.goldenBough?1.7:0)+g.attackRange(e)-1.7:distorted(g,e)?YAN.handLeash:g.attackRange(e)+(e.key==='rudolph'?2.1675:e.key==='marton'?2.2:0);
+export const basicAimReach=(g,e)=>dashBasic(g,e)?(e.key==='ezra'?Ezra.attackReach(g,e):g.attackRange(e)+(e.key==='mei'?1.6:0))+DASH_ATTACK_REACH:e.key==='ezra'?Ezra.attackReach(g,e):e.key==='nosferatu'&&!e.state?.bloodfiend?6.8+(e.goldenBough?1.7:0)+g.attackRange(e)-1.7:distorted(g,e)?YAN.handLeash:g.attackRange(e)+(e.key==='rudolph'?2.1675:0);
 export function mobileAttackTargets(g,e,range=basicAimReach(g,e),{ignoreWalls=false}={}){
  return g.units.filter(t=>t.alive&&g.hostile(e,t)&&!g.hidden(t)&&g.visibleTo(e.team,t)&&(ignoreWalls||g.clearLine(e,t))&&!g.locked(t)&&!t.returning&&!t.state?.posthumous&&!(t.invulnerableUntil>g.time)&&distance(e,t)<=range+(t.radius||0)+1e-8).sort((a,b)=>(b.kind==='champion')-(a.kind==='champion')||(a.kind==='champion'&&b.kind==='champion'?a.hp-b.hp:0)||distance(e,a)-distance(e,b)||a.id-b.id);
 }
 export function nearestMovementAim(g,e,slot){
- if(e.key==='maxim')return slot==='basic'||slot==='q';
+ if(slot==='a')return ['maxim','starbuck'].includes(e.key);if(slot==='q'&&['nikolai','rodya','queequeg','maxim'].includes(e.key))return true;
  if(e.key==='mei')return slot==='basic'||slot==='r'||slot==='q'&&!Mei.recast(g,e);
  if(e.key==='ahab'&&e.goldenBough&&slot==='r')return false;
  if(e.key==='ezra')return slot==='basic'?Ezra.movementWeapon(g,e):slot==='q'&&e.state.ezraLastWeapon!=null&&Ezra.movementWeapon(g,e,e.state.ezraLastWeapon);
- const moves={nosferatu:['r'],kromer:['r'],don:['basic','r'],myo:['basic'],starbuck:['basic','r'],jamila:['q'],ryoshu:['q','r'],sinclair:['q','r'],heathcliff:['q'],outis:['q','r'],alisa:['q','r'],nelly:['r'],ahab:['r'],dongrang:['r'],hohenheim:['q'],kim:['q'],sora:['q']};
+ const moves={nosferatu:['r'],kromer:['r'],don:['basic','r'],myo:['basic'],starbuck:['a','r'],jamila:['q'],ryoshu:['q','r'],sinclair:['q','r'],heathcliff:['q'],outis:['q','r'],alisa:['q','r'],nelly:['r'],ahab:['r'],dongrang:['r'],hohenheim:['q'],kim:['q'],sora:['q']};
  return Boolean(moves[e.key]?.includes(slot));
 }
 export const movementAim=(g,e,slot)=>nearestMovementAim(g,e,slot)||e.key==='yi'&&slot==='r';
 export function dashSlidePriority(g,e,slot){
+ if(slot==='a')return ['maxim','starbuck'].includes(e.key);
+ if(slot==='q'&&['nikolai','rodya','queequeg'].includes(e.key))return true;
  if(e.key==='ezra')return nearestMovementAim(g,e,slot);
- if(slot==='basic')return ['maxim','mei','don','myo','starbuck'].includes(e.key);
+ if(slot==='basic')return ['mei','don','myo'].includes(e.key);
  if(e.key==='mei')return slot==='r'||slot==='q'&&!Mei.recast(g,e);
  return slot==='q'&&['sinclair','ryoshu','outis','jamila','heathcliff','hohenheim','kim','sora','alisa'].includes(e.key)||slot==='r'&&['kromer','don','outis','alisa'].includes(e.key);
 }
@@ -47,11 +49,11 @@ export function mobileAutoAim(g,e,slot='basic',{category,targetId,movement}={}){
   return{point:target?{x:target.x,y:target.y}:{x:e.x+Math.cos(e.facing||0)*range,y:e.y+Math.sin(e.facing||0)*range},target,manualFallback:false,mode:'auto',unavailable:Boolean(category&&!target)};
  }
  const allies=g.champions(e.team).filter(t=>t!==e&&visible(t)),wounded=prioritize(allies.filter(t=>t.hp<t.maxHp).sort((a,b)=>healthOrder(a)-healthOrder(b)||order(a,b)));
- const allyCandidates=[];
+ const allyCandidates=[];if(e.key==='ppui'&&!e.buffet&&slot==='q')allyCandidates.push(...[e,...allies].filter(t=>inRange(t)&&t.hp<t.maxHp).sort((a,b)=>healthOrder(a)-healthOrder(b)));
  let target;
 
  if(!category&&e.key==='gubo'&&['basic','r'].includes(slot))allyCandidates.push(...prioritize(allies.filter(t=>g.canGuboHitAlly(e,t)).sort(order)));
- if(!category&&e.key==='queequeg'&&slot==='q')allyCandidates.push(...prioritize([...allies].sort((a,b)=>healthOrder(a)-healthOrder(b)||order(a,b))));
+ if(!category&&e.key==='queequeg'&&slot==='a')allyCandidates.push(...prioritize([...allies].sort((a,b)=>healthOrder(a)-healthOrder(b)||order(a,b))));
  if(e.key==='honglu'&&slot==='r'){
   allyCandidates.push(...prioritize(g.champions(e.team).filter(t=>visible(t)&&t.hp<t.maxHp).sort((a,b)=>healthOrder(a)-healthOrder(b)||order(a,b))));
  }

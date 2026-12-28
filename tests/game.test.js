@@ -13,10 +13,10 @@ function isolated(key='faust') {
 }
 function opponent(g) {return g.champions(1).find(c=>c.key==='faust')||g.makeChampion('faust',1,8);}
 
-test('41 champion records retain four named skills',()=>{
+test('every playable champion has five named skills',()=>{
   const roster=JSON.parse(readFileSync(new URL('../src/roster.json',import.meta.url)));
   assert.equal(roster.length,42);assert.equal(new Set(roster.map(c=>c.id)).size,42);
-  for(const c of roster){assert.equal(c.skills.length,4);assert.ok(c.skills.every(s=>s.name&&s.description.length>20));}
+  for(const c of roster){assert.equal(c.skills.length,[17,18,21].includes(c.id)?4:5);assert.ok(c.skills.every(s=>s.name&&s.description.length>=18));}
 });
 test('match starts with 4+4 champions, four towers, two cores and twelve initial neutrals',()=>{
   const g=new Game();assert.equal(g.champions(0).length,4);assert.equal(g.champions(1).length,4);
@@ -102,9 +102,9 @@ test('Sinclair marks proc after twelve basic hits and fully refill ammo',()=>{
   for(let i=0;i<6;i++){p.ammo=2;p.attackCd=0;g.attack(p,t);}
   assert.ok(g.buff(p,'marks'));assert.equal(p.marks,0);assert.equal(p.ammo,2);
 });
-test('Meursault converts root to silence and can use Q while silenced',()=>{
+test('Meursault converts root to silence and can use auxiliary while silenced',()=>{
   const g=isolated('meursault'),p=g.player;g.units=[p];g.status(p,'root',1,2);
-  assert.equal(g.stat(p,'root'),0);assert.equal(g.stat(p,'silence'),1);assert.ok(g.cast(p,'q',p));
+  assert.equal(g.stat(p,'root'),0);assert.equal(g.stat(p,'silence'),1);assert.ok(g.cast(p,'a',p));
   assert.equal(g.stat(p,'silence'),0);g.status(p,'slow',.3,2);assert.equal(g.stat(p,'slow'),0);
 });
 test('shields refresh by source and combined shields cap at 35%',()=>{

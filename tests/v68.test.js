@@ -20,7 +20,7 @@ test('ordinary short taps and non-dash short slides keep autoaim and held locks'
  const s={at:0,startX:0,startY:0,x:6,y:0};assert.equal(gestureMode(s,40,false,false,true),'tap');s.x=30;assert.equal(gestureMode(s,40,false,false,false),'tap');s.autoLocked=true;assert.equal(gestureMode(s,300,true,false,true),'auto');
 });
 test('short-slide priority follows actual dash skills and excludes ground teleports and charged thrusts',()=>{
- for(const[key,slot]of[['don','basic'],['don','r'],['myo','basic'],['starbuck','basic'],['ryoshu','q'],['jamila','q'],['heathcliff','q'],['outis','r']]){const{g,p}=arena(key);assert.ok(dashSlidePriority(g,p,slot),`${key} ${slot}`);}
+ for(const[key,slot]of[['don','basic'],['don','r'],['myo','basic'],['starbuck','a'],['maxim','a'],['ryoshu','q'],['jamila','q'],['heathcliff','q'],['outis','r']]){const{g,p}=arena(key);assert.ok(dashSlidePriority(g,p,slot),`${key} ${slot}`);}
  for(const[key,slot]of[['don','q'],['nelly','r'],['sinclair','r'],['ryoshu','r'],['starbuck','r'],['yi','r'],['jamila','basic']]){const{g,p}=arena(key);assert.ok(!dashSlidePriority(g,p,slot),`${key} ${slot}`);}
 });
 test('manual Ppui basic follows the dragged direction without healing an ally',()=>{
@@ -45,8 +45,8 @@ for(const key of['nelly','sinclair'])test(`${key} ground ultimate clamps range a
  const{g,p}=arena(key);g.map.walls=[{x:42,y:24,w:1,h:2}];assert.ok(g.cast(p,'r',{x:42.5,y:25}));if(p.motion)run(g,.3);assert.ok(!g.blocked(p.x,p.y,p.radius));assert.ok(distance({x:40,y:25},p)<=(key==='nelly'?7:6));
  const a=arena(key);assert.ok(a.g.cast(a.p,'r',{x:100,y:25}));if(a.p.motion)run(a.g,.4);near(distance({x:40,y:25},a.p),key==='nelly'?7:6);
 });
-test('Nelly ground ultimate retains its single champion hit, root, protected mark and two-ammo restoration',()=>{
- const{g,p}=arena('nelly'),t=hero(g,47.5,25),second=hero(g,46,26.6);g.map.walls=[{x:42,y:23,w:1,h:4}];p.ammo=0;assert.ok(g.cast(p,'r',{x:46,y:25}));near(p.x,46);assert.ok(t.hp<5000||second.hp<5000);assert.equal(Number(t.hp<5000)+Number(second.hp<5000),1);const victim=t.hp<5000?t:second;near(g.stat(victim,'root'),1);assert.equal(victim.state.nellyMarks[p.id].hold,3);assert.equal(p.ammo,2);
+test('Nelly ground ultimate hits a single champion and restores two ammo without rooting',()=>{
+ const{g,p}=arena('nelly'),t=hero(g,47.5,25),second=hero(g,46,26.6);g.map.walls=[{x:42,y:23,w:1,h:4}];p.ammo=0;assert.ok(g.cast(p,'r',{x:46,y:25}));near(p.x,46);assert.ok(t.hp<5000||second.hp<5000);assert.equal(Number(t.hp<5000)+Number(second.hp<5000),1);const victim=t.hp<5000?t:second;near(g.stat(victim,'root'),0);assert.equal(victim.state.nellyMarks[p.id].hold,3);assert.equal(p.ammo,2);
 });
 test('Sinclair wall-crossing arrival retains its area attack and health-dependent rewards',()=>{
  for(const healthy of[true,false]){const{g,p}=arena('sinclair'),t=hero(g,47.2);g.map.walls=[{x:42,y:23,w:1,h:4}];if(!healthy)p.hp=p.maxHp*.4;assert.ok(g.cast(p,'r',{x:46,y:25}));run(g,.3);near(p.x,46);assert.ok(t.hp<5000);assert.ok(healthy?g.buff(p,'marks'):g.shield(p)>0);}

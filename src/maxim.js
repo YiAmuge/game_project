@@ -21,7 +21,7 @@ export function init(g,e){if(e.key!=='maxim')return;delete e.state.maximQ;delete
 export function moved(g,e,from,{forced=false}={}){
  if(e.key!=='maxim'||!e.alive||forced||!from)return;
  const length=distance(from,e);if(length<=1e-8)return;
- const s=e.state;s.rhinoDistance=Math.min(P.passiveDistance,(s.rhinoDistance||0)+length);
+ const s=e.state;if(s.rhinoReady>g.time+1e-8)return;s.rhinoDistance=Math.min(P.passiveDistance,(s.rhinoDistance||0)+length);
  if(s.rhinoDistance<P.passiveDistance-1e-8||(s.rhinoReady||0)>g.time+1e-8)return;
  s.rhinoDistance=0;s.rhinoReady=g.time+P.passiveCooldown;
  const source=`maxim-rhino-${e.id}`,old=e.shields.find(v=>v.source===source&&v.until>g.time),value=Math.min(e.maxHp*P.shieldCap,(old?.value||0)+e.maxHp*P.shield);
@@ -29,15 +29,18 @@ export function moved(g,e,from,{forced=false}={}){
 }
 export function attack(g,e,point){
  if(rushing(e)||e.state.maximR||e.ammo<1)return false;
- const near=distance(e,point)<=P.nearRange+1e-8;
- if(!near&&(g.stat(e,'root')||g.stat(e,'captured')))return false;
+ const near=true;
  const d=g.aim(e,point),angle=Math.atan2(d.y,d.x),origin={x:e.x,y:e.y};
  e.state.fullAmmo=e.ammo>=g.ammoCap(e);e.ammo--;e.reloadProgress=0;e.attackCd=g.attackInterval(e);e.attackAt=e.lastAttackAt=g.time;e.attackFacing=e.facing=angle;e.attackSerial=(e.attackSerial||0)+1;e.healingEvent={key:`basic-${e.id}-${e.attackSerial}`,at:g.time};e.revealedUntil=g.time+1.25;
  e.state.maximAttack={at:g.time,until:g.time+(near?.28:.3),angle,near};g.cancelRecall(e);sound(g,e,'swing',undefined,near?'maxim-sweep':'maxim-charge');
  if(near){g.cone(e,d,P.nearRange,Math.PI,P.swingDamage,()=>{},{sound:{family:'hammer',element:'physical'}});fx(g,e,'maximSwing',{r:P.nearRange,life:.25,maxLife:.25});return true;}
- const len=Math.min(g.attackRange(e),distance(e,point)),hits=new Set();
- const strike=(from,to,extra=1.2)=>{for(const t of [...g.units])if(g.hostile(e,t)&&!hits.has(t.id)&&segmentDistance(t,from,forwardEnd(to,d,extra))<=t.radius+e.radius+.18&&g.clearLine(from,t)){hits.add(t.id);g.deal(e,t,P.dashDamage,{damageKind:'basic',sound:{family:'hammer',element:'physical'}});}};
- return g.startMotion(e,d,len,{speed:P.dashSpeed,maxSpeed:P.dashSpeed,phaseEnemies:true,actionTag:'maximBasic',onStep:strike,onCollision:()=>stationaryContact(g,e,origin,d,strike),onComplete:()=>fx(g,e,'maximDust',{x:e.x,y:e.y,from:origin,r:.8,life:.3,maxLife:.3})});
+}
+export function crash(g,e,point){
+ const d=g.aim(e,point),angle=Math.atan2(d.y,d.x),origin={x:e.x,y:e.y};
+ e.state.maximAttack={at:g.time,until:g.time+.3,angle,near:false};sound(g,e,'swing','a','maxim-charge');
+ const len=Math.min(P.dashRange,distance(e,point)),hits=new Set();
+ const strike=(from,to,extra=0)=>{for(const t of [...g.units])if(g.hostile(e,t)&&!hits.has(t.id)&&segmentDistance(t,from,forwardEnd(to,d,extra))<=t.radius+e.radius+.18&&g.clearLine(from,t)){hits.add(t.id);g.deal(e,t,P.dashDamage,{damageKind:'skill',sound:{family:'hammer',element:'physical'}});}};
+ return g.startMotion(e,d,len,{speed:P.dashSpeed,maxSpeed:P.dashSpeed,phaseEnemies:true,actionTag:'maximCrash',onStep:strike,onComplete:()=>fx(g,e,'maximDust',{x:e.x,y:e.y,from:origin,r:.8,life:.3,maxLife:.3})});
 }
 export function stop(g,e){
  if(!rushing(e))return false;

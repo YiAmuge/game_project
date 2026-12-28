@@ -14,8 +14,8 @@ function enemy(g,x=44,y=7){const t=g.makeChampion('faust',1,8);Object.assign(t,{
 test('Don charged thrust covers a side-edge target and reports half width 1.05',()=>{
  const {g,p,t}=quiet('don');Object.assign(t,{x:40+2*Math.cos(.7),y:7+2*Math.sin(.7)});g.cast(p,'q',{x:45,y:7});Don.release(g,p,{x:45,y:7});assert.ok(t.hp<10000);assert.equal(skillTargeting(g,p,'q').radius,1.05);
 });
-test('Meursault two-hit basic, tactical refill and temporary ultimate armor affect actual combat',()=>{
- const {g,p,t}=quiet('meursault');t.x=41;assert.equal(g.ammoCap(p),3);g.attack(p,t);close(10000-t.hp,120*.9);run(g,.1);close(10000-t.hp,240*.9);p.ammo=0;g.cast(p,'q',p);assert.equal(p.ammo,1);g.cast(p,'r',t);close(g.armor(p),65);run(g,3.05);close(g.armor(p),50);
+test('Meursault two-hit basic, auxiliary refill and temporary ultimate armor affect actual combat',()=>{
+ const {g,p,t}=quiet('meursault');t.x=41;assert.equal(g.ammoCap(p),3);g.attack(p,t);close(10000-t.hp,120*.9);run(g,.1);close(10000-t.hp,240*.9);p.ammo=0;g.cast(p,'a',p);assert.equal(p.ammo,1);g.cast(p,'r',t);close(g.armor(p),65);run(g,3.05);close(g.armor(p),50);
 });
 test('Gubo normal shot pierces all three enemies',()=>{
  const {g,p,t}=quiet('gubo'),b=enemy(g,46),c=enemy(g,48);g.attack(p,t);run(g,.8);assert.ok(t.hp<10000);assert.ok(b.hp<10000);assert.ok(c.hp<10000);
@@ -25,7 +25,7 @@ test('Gubo allied execution has a long uncapped cone, halves respawn and grants 
  g.attack(p,a);run(g,.05);assert.equal(a.alive,false);close(a.respawnAt-g.time,respawnTime(20,1)*.5-.05,.04);g.projectiles=[];run(g,.91);const blast=5*(75+.04*10000);close(10000-t.hp,blast);close(10000-near.hp,blast);close(back.hp,10000);close(10000-b.hp,blast);g.time=a.respawnAt;g.step(.001);assert.ok(a.alive);assert.ok(g.buff(a,'executedHaste'));close(g.speed(a)/championBaseSpeed(a.key),1.4);
 });
 test('Gubo shot and ultimate respect the inclusive live ally health threshold and its temporary increase',()=>{
- const {g,p}=quiet('gubo'),a=g.makeChampion('faust',0,8);Object.assign(a,{x:42,y:7,maxHp:1000,hp:211});close(g.deal(p,a,1,{fixed:true,allowFriendly:true}),0);a.hp=210;close(g.deal(p,a,1,{fixed:true,allowFriendly:true}),1);a.hp=350;g.cast(p,'q',p);close(g.deal(p,a,1,{fixed:true,allowFriendly:true}),1);a.hp=351;close(g.deal(p,a,1,{fixed:true,allowFriendly:true}),0);
+ const {g,p}=quiet('gubo'),a=g.makeChampion('faust',0,8);Object.assign(a,{x:42,y:7,maxHp:1000,hp:211});close(g.deal(p,a,1,{fixed:true,allowFriendly:true}),0);a.hp=210;close(g.deal(p,a,1,{fixed:true,allowFriendly:true}),1);a.hp=350;g.cast(p,'a',p);close(g.deal(p,a,1,{fixed:true,allowFriendly:true}),1);a.hp=351;close(g.deal(p,a,1,{fixed:true,allowFriendly:true}),0);
 });
 test('Gubo ultimate aims without damage and hits when its fast projectile arrives',()=>{
  const {g,p,t}=quiet('gubo');t.x=50;assert.ok(g.cast(p,'r',t));assert.equal(p.state.guboAim.target,t);close(t.hp,10000);run(g,1.1);close(t.hp,10000);run(g,.12);assert.equal(t.hp,10000);assert.equal(g.projectiles.length,1);run(g,.08);assert.equal(g.projectiles.length,0);assert.ok(g.effects.some(f=>f.type==='guboLaser'));assert.ok(t.hp<10000);assert.equal(p.state.guboAim,undefined);
@@ -77,17 +77,17 @@ test('Dongrang ultimate travels four units at visible speed and preserves its tr
  const {g,p,t}=quiet('dongrang');t.x=60;p.hp-=2000;p.lastDamageAt=100;g.zones=[{kind:'desireTree',source:p,x:44,y:7,until:10,nextTick:100},{kind:'desireTree',source:p,x:43,y:7,until:10,nextTick:100,golden:true}];const hp=p.hp;assert.ok(skillTargeting(g,p,'r').confirm);g.cast(p,'r',{x:60,y:7});close(p.x,40);run(g,.1);assert.ok(p.x>40&&p.x<44);run(g,1);close(p.x,48.5);assert.equal(g.zones.length,2);close(p.hp,hp);
 });
 
-test('Ishmael basic power debuff caps at two and expires after 1.5 seconds',()=>{
- const {g,p,t}=quiet('ishmael');t.x=41;for(let i=0;i<3;i++){p.attackCd=0;g.attack(p,t);}close(g.powerWeak(t),.04);g.time=1.499;close(g.powerWeak(t),.04);g.time=1.5;close(g.powerWeak(t),0);g.kill(t,p);close(g.powerWeak(t),0);
+test('Ishmael weakens enemies only with her tactical for two seconds',()=>{
+ const {g,p,t}=quiet('ishmael');t.x=41;for(let i=0;i<3;i++){p.attackCd=0;g.attack(p,t);}close(g.powerWeak(t),0);g.cast(p,'q',t);close(g.powerWeak(t),.3);g.time=1.999;close(g.powerWeak(t),.3);g.time=2;close(g.powerWeak(t),0);g.kill(t,p);close(g.powerWeak(t),0);
 });
 test('Ishmael survival shield is 25 percent and shock hits farther enemies, reducing R by five per champion',()=>{
- const {g,p,t}=quiet('ishmael');p.hp=p.maxHp*.29;g.deal(t,p,1,{fixed:true});close(g.shield(p),p.maxHp*.25);p.shields=[];g.cast(p,'q',p);p.rCd=25;const b=enemy(g,40,11);g.cast(p,'q',p);assert.ok(t.hp<10000&&b.hp<10000);close(p.rCd,25-10);
+ const {g,p,t}=quiet('ishmael');p.hp=p.maxHp*.29;g.deal(t,p,1,{fixed:true});close(g.shield(p),p.maxHp*.25);p.shields=[];g.cast(p,'a',p);p.rCd=25;const b=enemy(g,40,11);g.cast(p,'a',p);assert.ok(t.hp<10000&&b.hp<10000);close(p.rCd,25-10);
 });
 test('Ishmael wider harpoon pulls even a distant champion all the way in front with no teleport',()=>{
  const {g,p,t}=quiet('ishmael');t.x=54;g.cast(p,'r',t);close(p.rCd,25);assert.equal(g.projectiles.length,0);run(g,.25);close(g.projectiles[0].width,.585);run(g,.43);close(t.x,54);run(g,.08);assert.ok(t.motion);assert.ok(t.x>50&&t.x<54);run(g,2.5);close(t.x,p.x+p.radius+t.radius+.15);
 });
-test('Rodya three-head jackpot applies tails benefits too and completely reloads',()=>{
- const {g,p}=quiet('rodya');g.random=()=>.1;p.ammo=0;p.rCd=30;g.cast(p,'q',p);assert.ok(p.state.jackpot);assert.equal(p.state.coinHeads,3);assert.equal(p.state.coinTails,3);assert.equal(p.ammo,g.ammoCap(p));assert.ok(g.buff(p,'coinSpeed'));close(p.rCd,24);close(p.qCd,6);
+test('Rodya three-head jackpot doubles only the heads bonuses',()=>{
+ const {g,p}=quiet('rodya');g.random=()=>.1;p.ammo=0;p.rCd=30;g.cast(p,'a',p);assert.ok(p.state.jackpot);assert.equal(p.state.coinHeads,3);assert.equal(p.state.coinTails,0);assert.equal(p.ammo,0);assert.ok(!g.buff(p,'coinSpeed'));close(p.rCd,18);close(p.aCd,12);close(g.extraRate(p),.48);
 });
 test('Rodya ultimate creates ice on a miss at max range; its dot and reload debuff apply only to enemy champions',()=>{
  const {g,p,t}=quiet('rodya');t.y=15;g.cast(p,'r',{x:50,y:7});run(g,1);assert.equal(g.zones.length,1);const z=g.zones[0];close(z.x,48);Object.assign(t,{x:48,y:7});const n=g.entity({kind:'neutral',team:2,x:48,y:7,maxHp:1000});const hp=t.hp;z.nextTick=g.time;g.updateDelayed(0);assert.ok(t.hp<hp);close(g.stat(t,'reloadWeak'),.5);close(n.hp,1000);const after=t.hp;g.time+=.5;g.updateDelayed(0);close(after-t.hp,50*RULES.power[CHAMPIONS.rodya.power]*.9);g.zones=[];g.time+=.81;close(g.stat(t,'reloadWeak'),0);

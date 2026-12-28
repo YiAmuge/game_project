@@ -12,8 +12,8 @@ test('Rudolph basic and delayed ultimate use electrocute with a stronger ultimat
  p.attackCd=0;assert.ok(g.cast(p,'r',{x:45,y:25}));run(g,1.2);assert.equal(g.soundEvents.some(e=>e.kind==='detonation'),false);run(g,.06);
  const event=g.soundEvents.find(e=>e.kind==='detonation'),ult=recordingProfile(soundVoice(event));assert.equal(ult.id,basic.id);assert.ok(ult.gain>basic.gain*1.5);assert.ok(ult.pitch<basic.pitch);assert.equal(event.x,45);
 });
-test('Hong Lu Q splash happens at healing and R has one first splash plus one sound per healing pulse',()=>{
- const{g,p}=arena('honglu');g.cast(p,'q',p);run(g,1);assert.equal(g.soundEvents.some(e=>e.phase==='healing-ripple'),false);run(g,.21);
+test('Hong Lu auxiliary splash happens at healing and R has one first splash plus one sound per healing pulse',()=>{
+ const{g,p}=arena('honglu');g.cast(p,'a',p);run(g,1);assert.equal(g.soundEvents.some(e=>e.phase==='healing-ripple'),false);run(g,.21);
  const q=recordingProfile(soundVoice(g.soundEvents.find(e=>e.phase==='healing-ripple')));assert.equal(q.id,'waterSplash');
  const other=arena('honglu');other.p.hp=100;hero(other.g,41,0);hero(other.g,42,0);hero(other.g,45,1);other.g.cast(other.p,'r',{x:44,y:25});const z=other.g.zones[0];z.moving=false;
  const first=other.g.soundEvents.find(e=>e.phase==='waterfall-start');assert.equal(recordingProfile(soundVoice(first)).id,'waterSplash');assert.ok(recordingProfile(soundVoice(first)).gain>q.gain*1.5);
@@ -36,7 +36,7 @@ test('Rodion ice axe and its bonus share one impact cue, retaining R after anoth
  const impacts=g.soundEvents.filter(e=>e.phase==='rodya-ice-hit');assert.equal(impacts.length,2);assert.equal(mixSoundEvents(impacts,p).length,1);assert.ok(impacts.every(e=>e.slot==='r'&&recordingProfile(soundVoice(e)).id==='iceAxeImpact'));
 });
 test('Marton ranged contact uses earth while his melee stays blunt',()=>{
- for(const[x,id]of [[44,'earthImpact'],[41,'impactBlunt']]){const{g,p}=arena('marton'),t=hero(g,x);g.attack(p,t);const hit=g.soundEvents.find(e=>e.kind==='hit');assert.equal(recordingProfile(soundVoice(hit)).id,id);}
+ for(const[x,id]of [[44,'earthImpact'],[41,'impactBlunt']]){const{g,p}=arena('marton'),t=hero(g,x);if(x===44)g.cast(p,'q',t);else g.attack(p,t);const hit=g.soundEvents.find(e=>e.kind==='hit');assert.equal(recordingProfile(soundVoice(hit)).id,id);}
 });
 test('new sources omit trailing silence and share the existing electrocute buffer',()=>{
  assert.equal(new Set(SWING_SAMPLES.map(s=>s.file)).size,SWING_SAMPLES.length);assert.equal(SWING_SAMPLES.filter(s=>s.file.includes('electrocute')).length,1);

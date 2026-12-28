@@ -69,10 +69,10 @@ test('phasing cannot cross a wall or terrain edge when settling from an overlap'
 test('non-attacking Alisa tactical movement does not phase through an enemy',()=>{
  const {g,p,t}=quiet('alisa');t.x=41.4;g.cast(p,'q',{x:48,y:7});run(g,.5);assert.ok(p.x<t.x);close(t.x,41.4);
 });
-test('Yi passive shields every nearby ally by their own HP with a twenty-percent source cap and 1.5-second gate',()=>{
- const {g,p,t}=quiet('yi'),a=ally(g,'meursault',49.8,7),far=ally(g,'meursault',50.1,7);
- g.deal(p,t,1);close(g.shield(p),p.maxHp*.05);close(g.shield(a),a.maxHp*.05);close(g.shield(far),0);g.time=1;g.deal(p,t,1);close(g.shield(a),a.maxHp*.05);
- for(let i=1;i<=7;i++){g.time=i*1.5;g.deal(p,t,1);}close(g.shield(a),a.maxHp*.2);
+test('Yi auxiliary shields every nearby ally by their own HP with a twenty-percent source cap and two-second gate',()=>{
+ const {g,p,t}=quiet('yi'),a=ally(g,'meursault',47.5,7),far=ally(g,'meursault',47.51,7);
+ p.state.fragments=5;assert.ok(g.cast(p,'a',p));close(g.shield(p),p.maxHp*.05);close(g.shield(a),a.maxHp*.05);close(g.shield(far),0);g.time=1;assert.equal(g.cast(p,'a',p),false);close(g.shield(a),a.maxHp*.05);
+ for(let i=1;i<=4;i++){g.time=i*2;p.aCd=0;assert.ok(g.cast(p,'a',p));}close(g.shield(a),a.maxHp*.2);assert.equal(p.state.fragments,0);
 });
 test('Yi ultimate fans seven bullets across the widened angle with one extra range',()=>{
  const {g,p,t}=quiet('yi');g.cast(p,'r',p);close(g.attackRange(p),8.7);g.attack(p,t);assert.equal(g.projectiles.length,7);assert.ok(g.projectiles.every(b=>b.remaining===8.7));const angles=g.projectiles.map(b=>Math.atan2(b.dy,b.dx));assert.ok(Math.max(...angles)-Math.min(...angles)>1.12);
@@ -93,10 +93,10 @@ test('Dongbaek refills all three petals every ten seconds and pauses ammo recove
  const {g,p,t}=quiet('dongbaek');t.x=41.5;for(let i=0;i<3;i++){p.ammo=0;p.attackCd=0;g.attack(p,t);}close(p.state.petals,0);run(g,2.8);close(p.reloadProgress,0);close(p.ammo,0);run(g,.1);assert.ok(p.reloadProgress>0);run(g,7.08);close(p.state.petals,0);run(g,.04);close(p.state.petals,3);assert.equal(p.state.petalReady,Infinity);
 });
 test('Queequeg is support, grants stacking resistance while linked, and clears it when detached',()=>{
- const {g,p}=quiet('queequeg'),a=ally(g);assert.equal(CHAMPIONS.queequeg.role,'지원');g.cast(p,'q',a);run(g,4.02);assert.equal(a.state.tetherResistance,4);g.status(a,'silence',1,2);close(a.status.silence.until-g.time,2*.8);a.x=60;run(g,1.6);assert.equal(p.state.tether,undefined);assert.equal(g.buff(a,'tetherResistance'),false);
+ const {g,p}=quiet('queequeg'),a=ally(g);assert.equal(CHAMPIONS.queequeg.role,'지원');g.cast(p,'a',a);run(g,4.02);assert.equal(a.state.tetherResistance,4);g.status(a,'silence',1,2);close(a.status.silence.until-g.time,2*.8);a.x=60;run(g,1.6);assert.equal(p.state.tether,undefined);assert.equal(g.buff(a,'tetherResistance'),false);
 });
 test('Queequeg ultimate preserves the infinite link and shares four seconds of movement speed',()=>{
- const {g,p}=quiet('queequeg'),a=ally(g,'faust');g.cast(p,'q',a);run(g,2);const speed=g.speed(a);g.cast(p,'r',p);assert.equal(p.state.tether.until,Infinity);close(a.buffs.queequegLinkedUlt-g.time,4);assert.equal(a.buffs.queequegUlt,undefined);close(g.speed(a)/speed,1.25);run(g,4.1);assert.equal(g.buff(a,'queequegUlt'),false);
+ const {g,p}=quiet('queequeg'),a=ally(g,'faust');g.cast(p,'a',a);run(g,2);const speed=g.speed(a);g.cast(p,'r',p);assert.equal(p.state.tether.until,Infinity);close(a.buffs.queequegLinkedUlt-g.time,4);assert.equal(a.buffs.queequegUlt,undefined);close(g.speed(a)/speed,1.25);run(g,4.1);assert.equal(g.buff(a,'queequegUlt'),false);
 });
 test('Ahab starts and respawns with cover, is sniper and gains range plus baseline reload',()=>{
  const {g,p,t}=quiet('ahab');assert.equal(CHAMPIONS.ahab.role,'저격');assert.equal(p.state.order,'cover');close(p.range,10.8);close(g.reloadInterval(p),combatSeconds(RULES.reload[CHAMPIONS.ahab.reload]/(RULES.reloadEfficiency*1.15)));g.kill(p,t);g.time=p.respawnAt;g.step(.01);assert.equal(p.state.order,'cover');assert.ok(g.buff(p,'ahabOrder'));
@@ -105,7 +105,7 @@ test('Ahab cover gives allies thirty percent damage while granting only the capt
  const {g,p,t}=quiet('ahab'),a=ally(g,'meursault',41,8);const baseline=g.deal(a,t,100);t.state.harpoon={source:p.id,team:0,until:20};close(g.deal(a,t,100),baseline*1.3);assert.equal(p.state.coverStacks,1);assert.equal(a.state.coverStacks,undefined);g.deal(a,t,100);assert.equal(p.state.coverStacks,1);for(let i=1;i<=4;i++){g.time=i*1.61;g.deal(a,t,100);}assert.equal(p.state.coverStacks,3);close(p.buffs.ahabCover-g.time,5);a.x=60;close(g.deal(a,t,100),baseline);
 });
 test('Ahab guard redirects damage to the highest-current-HP eligible ally and respects the twenty-percent floor',()=>{
- const {g,p,t}=quiet('ahab'),a=ally(g,'meursault',41,9),b=ally(g,'faust',40,9);a.hp=3000;b.hp=2000;g.cast(p,'q',p);const hp=p.hp;g.deal(t,p,100,{fixed:true});close(hp-p.hp,70);close(a.hp,2970);close(b.hp,2000);g.deal(t,p,100000,{fixed:true});assert.ok(a.alive);close(a.hp,a.maxHp*.2);assert.ok(b.alive);
+ const {g,p,t}=quiet('ahab'),a=ally(g,'meursault',41,9),b=ally(g,'faust',40,9);a.hp=3000;b.hp=2000;g.cast(p,'a',p);const hp=p.hp;g.deal(t,p,100,{fixed:true});close(hp-p.hp,70);close(a.hp,2970);close(b.hp,2000);g.deal(t,p,100000,{fixed:true});assert.ok(a.alive);close(a.hp,a.maxHp*.2);assert.ok(b.alive);
 });
 test('Ahab return moves at twelve units per second and keeps its attack immunity',()=>{
  const {g,p,t}=quiet('ahab');t.x=46;g.cast(p,'r',{x:44,y:7});run(g,.47);assert.ok(p.motion);close(p.motion.speed,12);const x=p.x,hp=p.hp;run(g,.1);close(x-p.x,1.2,.02);g.deal(t,p,1000,{fixed:true});close(p.hp,hp);
@@ -116,8 +116,8 @@ test('consumables have no live module, champion resource, purchase, use or codex
 test('Starbuck joins ordinary drafts with requested grades, harpoon damage and jungle rewards',()=>{
  const {g,p,t}=quiet('starbuck');assert.equal(Object.keys(CHAMPIONS).length,39);assert.deepEqual([CHAMPIONS.starbuck.power,CHAMPIONS.starbuck.health,CHAMPIONS.starbuck.speed,p.ammo,CHAMPIONS.starbuck.reload],[3,4,2,2,3]);g.units=[p];const n=g.makeNeutral(42,7,'side');const before=n.hp;g.deal(p,n,100,{fixed:true});close(before-n.hp,112);g.kill(n,p);close(p.xp,55*1.1);
 });
-test('Starbuck every basic hits along a 3.75 dash with either full or partial ammo',()=>{
- const {g,p,t}=quiet('starbuck');t.x=41.4;const hp=t.hp;g.attack(p,t);close(hp-t.hp,0);close(p.motion.total,3.75);run(g,.5);close(hp-t.hp,200*.9);assert.ok(p.x>t.x);p.attackCd=0;p.ammo=1;const x=p.x;g.attack(p,{x:x+1,y:p.y});assert.ok(p.motion);close(p.motion.total,3.75);
+test('Starbuck can follow a stationary basic with a 6.6-unit auxiliary dash',()=>{
+ const {g,p,t}=quiet('starbuck');t.x=41.4;const hp=t.hp;g.attack(p,t);close(hp-t.hp,200*.9);assert.equal(p.motion,undefined);const x=p.x;assert.ok(g.cast(p,'a',{x:x+1,y:p.y}));close(p.motion.total,6.6);run(g,.5);close(hp-t.hp,410*.9);close(p.x,x+6.6);
 });
 test('Starbuck tactical uses five deliberate casts with six-percent damage increments',()=>{const {g,p,t}=quiet('starbuck');t.x=42;const hits=[],deal=g.deal.bind(g);g.deal=(e,t,n,o)=>{if(e===p&&!o?.fixed)hits.push({at:g.time,n});return deal(e,t,n,o);};for(let i=0;i<5;i++){assert.ok(g.cast(p,'q',t));run(g,.2);}assert.equal(hits.length,5);for(let i=0;i<5;i++)close(hits[i].n,140*(1+.06*i));close(g.stat(t,'slow'),.3);assert.equal(p.state.starbuckChain,undefined);assert.ok(p.qCd>0);});
 

@@ -551,7 +551,7 @@ body.mobile-ui.in-game #camp-timers{margin:6px 0 0;flex:none;width:100%}
 body.mobile-ui.in-game .scoreboard>.score-scroll{overflow:auto;touch-action:pan-x pan-y}
 body.mobile-ui.in-game .scoreboard :is(td,th){font-size:10px;padding:9px 7px}
 body.mobile-ui.in-game #mobile-score-skills{display:flex;flex-direction:column;border:0;padding:4px;overflow:hidden}
-body.mobile-ui.in-game #mobile-score-skills nav{flex:none;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin-bottom:12px}
+body.mobile-ui.in-game #mobile-score-skills nav{flex:none;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;margin-bottom:12px}
 body.mobile-ui.in-game #mobile-score-skills nav button{min-height:38px;font-size:11px;padding:4px}
 body.mobile-ui.in-game #mobile-score-skills strong{font-size:16px;flex:none}
 body.mobile-ui.in-game .mobile-score-description-modes{display:flex;gap:6px;flex:none;margin:0 0 10px}
@@ -799,3 +799,12 @@ body.mobile-ui.in-game #mobile-shop-tabs button[data-group=special].selected{bac
 @media(max-width:450px){.match-mode-options{grid-template-columns:1fr}.match-mode-options button{min-height:130px;padding:15px}}
 #recall-choice [data-choice="buffet"]{grid-column:1 / -1;border-top:1px solid #7f3b46;color:#ffc4cc}#recall-choice [data-choice="buffet"].selected{background:#852b42;color:#fff0e8}
 #recall-choice{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+
+/* Auxiliary skill */
+#roster-detail .skill-tabs { grid-template-columns:repeat(5,minmax(0,1fr)); }
+#roster-detail .skill-tabs button { padding-inline:2px; }
+#mobile-score-skills [data-slot="3"] { order:5; }
+body.in-game .hud #a-btn { border-color:#b4e875ab; background:linear-gradient(#405b2f,#1c2d21); }
+body.in-game .hud #a-btn kbd { color:#cbf58e; }
+body.mobile-ui.in-game .hud #a-btn { right:207px; bottom:116px; background:#83c839b8; border-color:#d7ff97; }
+body.mobile-ui.in-game .hud #a-btn:before { content:"✚"; font-size:25px; color:#edffd5; position:absolute; inset:5px 0 auto; }

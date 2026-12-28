@@ -11,7 +11,7 @@ export function validate(g,e,slot){return !e.state.queenR||slot==='r'&&recast(g,
 // Ally contact converts the outgoing attack into healing before armor; it never damages allies.
 export function healHit(g,e,t,base,kind='skill'){
  if(t===e||t.kind!=='champion'||t.team!==e.team||!t.alive||g.hidden(t)||t.state.posthumous)return 0;
- const value=base*RULES.power[RUNTIME_CHAMPIONS[e.key].power]*.9*g.powerScale(e)*(1-g.powerWeak(e))*damageBonus(g,e,t)*QUEEN.heal;
+ const value=base*RULES.power[RUNTIME_CHAMPIONS[e.key].power]*.9*g.powerScale(e)*(1-g.powerWeak(e))*damageBonus(g,e,t)*QUEEN.heal*(g.buff(e,'hateLight')?.5:1);
  const missing=Math.max(0,t.maxHp-t.hp),actual=g.heal(e,t,value,false,{skillHeal:true});
  const overflow=Math.max(0,value-missing);if(overflow>0){const id=`queen-love-${e.id}`,old=t.shields.find(s=>s.source===id&&s.until>g.time)?.value||0;g.addShield(t,Math.min(t.maxHp*QUEEN.shieldCap,old+overflow),id,QUEEN.shieldTime);}
  e.lastCombat=g.time;g.effects.push({type:'queenHeal',source:e.id,target:t.id,x:t.x,y:t.y,life:.4,maxLife:.4});return actual;

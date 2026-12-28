@@ -73,9 +73,9 @@ test('coordinate creation and ground/target teleports confirm; directional, self
 test('Nelly has four 210-damage single-hit ammunition charges and restores the original power growth',()=>{
  const {g,p,t}=quiet('nelly');assert.equal(p.ammo,4);const hp=t.hp;g.attack(p,t);close(hp-t.hp,210*1.12*.9);assert.equal(p.ammo,3);assert.equal(g.events.length,0);g.award(p,250,0);close(g.powerScale(p),1.066);
 });
-test('Gubo allied threshold changes from 21 to 35 percent only while the four-second tactical buff is live',()=>{
+test('Gubo allied threshold changes from 21 to 35 percent only while the four-second auxiliary buff is live',()=>{
  const {g,p}=quiet('gubo'),a=g.makeChampion('faust',0,5);a.x=41;a.y=7;a.maxHp=1000;a.hp=211;g.units=[p,a];assert.equal(g.cast(p,'r',a),false);assert.equal(p.rCd,0);a.hp=210;assert.ok(g.cast(p,'r',a));
- const b=quiet('gubo');close(b.g.allyExecuteThreshold(b.p),.21);b.g.cast(b.p,'q',b.p);close(b.g.allyExecuteThreshold(b.p),.35);b.g.time=4.01;close(b.g.allyExecuteThreshold(b.p),.21);
+ const b=quiet('gubo');close(b.g.allyExecuteThreshold(b.p),.21);b.g.cast(b.p,'a',b.p);close(b.g.allyExecuteThreshold(b.p),.35);b.g.time=4.01;close(b.g.allyExecuteThreshold(b.p),.21);
 });
 test('Gahwan ranges and close knockback follow the new percentages',()=>{
  const {g,p,t}=quiet('gahwan');close(g.attackRange(p),7.5);close(skillTargeting(g,p,'q').range,8.2);t.x=41;g.attack(p,t);close(t.motion.total,2.5);
@@ -93,10 +93,10 @@ test('Myo direct champion takedowns build only two four-second hunt stacks',()=>
  const {g,p}=quiet('myo');for(let i=0;i<3;i++){const t=g.makeChampion('yi',1,5);g.kill(t,p);}assert.equal(p.state.rabbitStacks,2);close(p.buffs.rabbitHunt-g.time,4);assert.ok(g.speed(p)>RULES.speed[5]);
 });
 test('Dongbaek extra attacks spend skill readiness and recover independently from real ammo',()=>{
- const {g,p,t}=quiet('dongbaek');p.ammo=0;for(let i=0;i<3;i++){p.attackCd=0;assert.ok(g.attack(p,t));assert.equal(p.ammo,0);}close(p.qCd,7.5);close(p.rCd,7.5);p.attackCd=0;assert.equal(g.attack(p,t),false);p.ammo=1;run(g,2.9);p.attackCd=0;g.attack(p,t);assert.equal(p.state.petals,0);
+ const {g,p,t}=quiet('dongbaek');p.ammo=0;for(let i=0;i<3;i++){p.attackCd=0;assert.ok(g.attack(p,t));assert.equal(p.ammo,0);}close(p.aCd,7.5);close(p.rCd,7.5);p.attackCd=0;assert.equal(g.attack(p,t),false);p.ammo=1;run(g,2.9);p.attackCd=0;g.attack(p,t);assert.equal(p.state.petals,0);
 });
-test('Dongbaek Q readiness affects armor/reload and the instant flower ultimate hits at the selected point without fragrance stacks',()=>{
- const {g,p,t}=quiet('dongbaek');close(g.armor(p),20);const reload=g.reloadInterval(p);g.cast(p,'q',p);close(g.armor(p),30);assert.ok(g.reloadInterval(p)>reload);assert.ok(g.shield(p)>0);t.x=47;const hp=t.hp;g.cast(p,'r',t);assert.ok(t.hp<hp);assert.equal(p.state.fragranceStacks,undefined);assert.ok(g.buff(p,'flowerReload'));assert.equal(p.channelUntil,undefined);
+test('Dongbaek auxiliary readiness affects armor/reload and the instant flower ultimate hits at the selected point without fragrance stacks',()=>{
+ const {g,p,t}=quiet('dongbaek');close(g.armor(p),20);const reload=g.reloadInterval(p);g.cast(p,'a',p);close(g.armor(p),30);assert.ok(g.reloadInterval(p)>reload);assert.ok(g.shield(p)>0);t.x=47;const hp=t.hp;g.cast(p,'r',t);assert.ok(t.hp<hp);assert.equal(p.state.fragranceStacks,undefined);assert.ok(g.buff(p,'flowerReload'));assert.equal(p.channelUntil,undefined);
 });
 test('Dongrang power affects health and armor rather than damage or incoming healing and counts only actual healing from his own effects',()=>{
  const {g,p,t}=quiet('dongrang');p.augments=['power15'];p.upgrades.power=5;const hp=t.hp;g.attack(p,t);close(hp-t.hp,260);p.hp=p.maxHp-10;const total=p.totalHealingReceived;g.heal(null,p,100,false);close(p.hp,p.maxHp);close(p.totalHealingReceived-total,0);p.hp-=10;g.heal(p,p,100,false);close(p.totalHealingReceived-total,100);assert.ok(g.maxHp(p)>p.maxHp);assert.ok(g.armor(p)>13);const stored=p.totalHealingReceived;run(g,.5);close(p.totalHealingReceived,stored);

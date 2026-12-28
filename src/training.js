@@ -106,7 +106,7 @@ export function refreshOptions(g){
   if(p.key==='denis'){p.state.denisStocks=2;p.state.denisStockReady=Infinity;}
   if(p.key==='mei'&&p.goldenBough){p.state.meiRCharges=2;p.state.meiRReady=0;p.state.meiRQueue=[];}
   if(p.key==='yi'&&Bough.active(p)){p.state.yiCharges=2;p.state.yiReady=0;}
-  p.qCd=p.rCd=0;
+  p.aCd=p.qCd=p.rCd=0;delete p.state.reserve;
   if(p.key==='ppui'){p.state.ppuiCharges=2;p.state.ppuiReady=Infinity;}
   if(p.key==='nelly'){p.state.knifeCharges=2;p.state.knifeReady=Infinity;p.state.qDelayUntil=0;}
   if(p.key==='sora'&&Sora.ego(g,p)){p.state.egoQCharges=2;p.state.egoQReady=Infinity;}
@@ -132,7 +132,7 @@ export function sellAll(g){
 export function deathOrRespawn(g){
  if(!g.training)return false;const p=g.player;
  if(p.alive){g.kill(p,p);p.respawnAt=Infinity;}
- else{p.alive=true;p.state={};p.status={};p.buffs={};p.shields=[];p.maxHp=g.maxHp(p);p.hp=p.maxHp;p.ammo=g.ammoCap(p);p.qCd=p.rCd=0;p.reloadProgress=0;p.ccImmuneUntil=p.invulnerableUntil=p.channelUntil=p.untargetableUntil=0;delete p.motion;delete p.recall;Object.assign(p,spawn(g));Skills.onRespawn(g,p);}
+ else{p.alive=true;p.state={};p.status={};p.buffs={};p.shields=[];p.maxHp=g.maxHp(p);p.hp=p.maxHp;p.ammo=g.ammoCap(p);p.aCd=p.qCd=p.rCd=0;delete p.state.reserve;p.reloadProgress=0;p.ccImmuneUntil=p.invulnerableUntil=p.channelUntil=p.untargetableUntil=0;delete p.motion;delete p.recall;Object.assign(p,spawn(g));Skills.onRespawn(g,p);}
  return true;
 }
 export function teleport(g,p){

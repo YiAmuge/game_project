@@ -1,4 +1,4 @@
-import * as Denis from '../src/denis.js';
+
 import {combatSeconds} from '../src/combat-timing.js';
 import * as Don from '../src/don.js';
 import*as Moses from'../src/moses.js';
@@ -24,7 +24,7 @@ test('all ordinary and experimental champions have individual positive growth an
  for(const key of Object.keys(RUNTIME_CHAMPIONS)){const {g,p,t}=quiet(key),baseHp=p.maxHp,baseSpeed=g.speed(p),basePower=g.powerScale(p);g.award(p,10000,0);assert.equal(p.level,10);if(key==='nosferatu')close(p.maxHp,baseHp);else assert.ok(p.maxHp>baseHp,key);assert.ok(g.speed(p)>baseSpeed,key);if(key==='dongrang')close(g.powerScale(p),basePower);else assert.ok(g.powerScale(p)>basePower,key);assert.ok(RUNTIME_CHAMPIONS[key].attackStyle);}
 });
 test('ammo use intervals follow champion timing, including the precise Mei combo',()=>{
- for(const key of Object.keys(RUNTIME_CHAMPIONS)){const {g,p,t}=quiet(key),c=RUNTIME_CHAMPIONS[key];assert.ok(g.attack(p,t));if(key==='denis')Denis.release(g,p,t);if(key==='moses')Moses.release(g,p,t);if(key==='yan')releaseYan(g,p,t);if(key==='hohenheim')releaseHohenheim(g,p,t);close(p.attackCd,key==='denis'?1:key==='nikolai'?.9:key==='maxim'?.7:key==='mei'?.15:key==='moses'?.3:key==='yan'?.9:combatSeconds(c.attackTime*(c.attackTime<=.4?1:1.3)));}
+ for(const key of Object.keys(RUNTIME_CHAMPIONS)){const {g,p,t}=quiet(key),c=RUNTIME_CHAMPIONS[key];assert.ok(g.attack(p,t));if(key==='moses')Moses.release(g,p,t);if(key==='yan')releaseYan(g,p,t);if(key==='hohenheim')releaseHohenheim(g,p,t);close(p.attackCd,key==='denis'?1:key==='nikolai'?.9:key==='maxim'?.7:key==='mei'?.15:key==='moses'?.3:key==='yan'?.9:combatSeconds(c.attackTime*(c.attackTime<=.4?1:1.3)));}
 });
 test('reload pauses throughout ammo consumption, preserving partial progress, and resumes after firing',()=>{
  const {g,p,t}=quiet();p.ammo=2;p.reloadProgress=.25;g.attack(p,t);run(g,.2);close(p.reloadProgress,.25);run(g,.7);assert.ok(p.reloadProgress>.25);
@@ -52,7 +52,7 @@ test('Don tactical allows slower movement while charging and releases in the cur
  const {g,p,t}=quiet('don');t.x=43;g.input.aim={x:45,y:7};const speed=g.speed(p);g.cast(p,'q',t);assert.ok(!p.motion);close(g.speed(p),speed*.9);close(g.armor(p),110);const before=p.x;g.input.y=1;run(g,.3);close(p.x,before);assert.ok(p.y>7);assert.ok(p.state.donCharge);assert.equal(g.attack(p,t),false);g.input.y=0;assert.ok(Don.release(g,p,t));assert.equal(p.state.donCharge,undefined);close(g.armor(p),40);close(g.speed(p),speed);
 });
 test('Rodion sword wave travels before damage while its caster remains in place',()=>{
- const {g,p,t}=quiet('rodya');t.x=42;g.attack(p,t);close(t.hp,100000);assert.equal(p.motion,undefined);close(p.x,40);run(g,.3);assert.ok(t.hp<100000);assert.equal(CHAMPIONS.rodya.q,12);
+ const {g,p,t}=quiet('rodya');t.x=42;g.attack(p,t);close(t.hp,100000);assert.equal(p.motion,undefined);close(p.x,40);run(g,.3);assert.ok(t.hp<100000);assert.equal(CHAMPIONS.rodya.a,12);
 });
 test('Heath ultimate radius preview matches damage, Ishmael targets the first champion at range 16 and Outis uses a contact dash',()=>{
  const a=quiet('heathcliff');a.t.x=44.4;a.g.cast(a.p,'r',a.p);run(a.g,.6);assert.ok(a.t.hp<100000);close(skillTargeting(a.g,a.p,'r').radius,4.5);

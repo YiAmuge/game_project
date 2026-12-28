@@ -70,39 +70,39 @@ test('tower destruction, boss spawn and boss death enqueue objective announcemen
 test('announcement queue is bounded and pause without simulation ticks does not expire it',()=>{
  const {g}=quiet();for(let i=0;i<20;i++)g.announce('tower','포탑 '+i);assert.equal(g.announcements.length,4);const entry=g.currentAnnouncement();assert.equal(g.currentAnnouncement(),entry);assert.equal(COMBAT_RULES.announcementDuration,3.2);
 });
-test('Starbuck all basics advance the full 3.75 attack range',()=>{
- const {g,p,t}=quiet('starbuck');t.x=41.4;g.attack(p,t);close(p.motion.total,3.75);close(g.attackRange(p),3.75);run(g,.5);close(p.x,43.75);p.attackCd=0;p.ammo=1;g.attack(p,{x:49,y:7});assert.ok(p.motion);
+test('Starbuck basic stays in place regardless of ammunition',()=>{
+ const {g,p,t}=quiet('starbuck');t.x=41.4;g.attack(p,t);assert.equal(p.motion,undefined);close(g.attackRange(p),3.75);run(g,.5);close(p.x,40);p.attackCd=0;p.ammo=1;g.attack(p,{x:49,y:7});assert.equal(p.motion,undefined);
 });
-test('Starbuck tactical hits the selected circle on both sides and supports four manual recasts',()=>{const{g,p,t}=quiet('starbuck');Object.assign(t,{x:42,y:8.4});const other=enemy(g,42,5.6),back=enemy(g,38,7);for(let i=0;i<5;i++)assert.ok(g.cast(p,'q',{x:42,y:7}));assert.ok(t.hp<100000);assert.ok(other.hp<100000);close(back.hp,100000);close(skillTargeting(g,p,'q').range,2.5);close(skillTargeting(g,p,'q').radius,2.5);});
+test('Starbuck tactical hits a forward fan offset by 1.5 and supports four manual recasts',()=>{const{g,p,t}=quiet('starbuck');Object.assign(t,{x:42,y:8.4});const other=enemy(g,42,5.6),back=enemy(g,38,7);for(let i=0;i<5;i++)assert.ok(g.cast(p,'q',{x:42,y:7}));assert.ok(t.hp<100000);assert.ok(other.hp<100000);close(back.hp,100000);close(skillTargeting(g,p,'q').range,4);close(skillTargeting(g,p,'q').radius,150*Math.PI/180);});
 
 test('Ahab gains a third magazine, guard movement and defense, and a 6.5-range ultimate',()=>{
- const {g,p}=quiet('ahab');assert.equal(p.ammo,3);assert.equal(g.ammoCap(p),3);const speed=g.speed(p),armor=g.armor(p);g.cast(p,'q',p);close(g.speed(p)/speed,1.12);close((100+g.armor(p))/(100+armor),1.12);close(skillTargeting(g,p,'r').range,6.5);p.qCd=0;g.cast(p,'q',p);close(g.speed(p),speed);close(g.armor(p),armor);g.cast(p,'r',{x:60,y:7});close(p.x,46.5);close(p.y,7);
+ const {g,p}=quiet('ahab');assert.equal(p.ammo,3);assert.equal(g.ammoCap(p),3);const speed=g.speed(p),armor=g.armor(p);g.cast(p,'a',p);close(g.speed(p)/speed,1.12);close((100+g.armor(p))/(100+armor),1.12);close(skillTargeting(g,p,'r').range,6.5);p.aCd=0;g.cast(p,'a',p);close(g.speed(p),speed);close(g.armor(p),armor);g.cast(p,'r',{x:60,y:7});close(p.x,46.5);close(p.y,7);
 });
 test('Queequeg link lasts indefinitely and boosts both defense efficiencies while retaining target flat armor',()=>{
- const {g,p}=quiet('queequeg'),a=ally(g,'faust');g.cast(p,'q',a);close(g.armor(p),32);close(g.armor(a),65);assert.equal(p.state.tether.until,Infinity);g.time=100;g.step(.01);assert.equal(p.state.tether.until,Infinity);assert.ok(g.buff(p,'tetherGuard'));assert.ok(g.buff(a,'tetherArmor'));assert.equal(a.state.tetherResistance,4);
+ const {g,p}=quiet('queequeg'),a=ally(g,'faust');g.cast(p,'a',a);close(g.armor(p),32);close(g.armor(a),65);assert.equal(p.state.tether.until,Infinity);g.time=100;g.step(.01);assert.equal(p.state.tether.until,Infinity);assert.ok(g.buff(p,'tetherGuard'));assert.ok(g.buff(a,'tetherArmor'));assert.equal(a.state.tetherResistance,4);
 });
 for(const cc of ['stun','root','silence','disarm','slow','taunt','captured'])test(`Queequeg takes fifty percent while linked ally has ${cc}, then returns to thirty`,()=>{
- const {g,p,t}=quiet('queequeg'),a=ally(g,'faust');g.cast(p,'q',a);g.status(a,cc,cc==='slow'?.2:1,1,t);let hp=a.hp,owner=p.hp;g.deal(t,a,100,{fixed:true});close(hp-a.hp,50);close(owner-p.hp,50);delete a.status[cc];hp=a.hp;owner=p.hp;g.deal(t,a,100,{fixed:true});close(hp-a.hp,70);close(owner-p.hp,30);
+ const {g,p,t}=quiet('queequeg'),a=ally(g,'faust');g.cast(p,'a',a);g.status(a,cc,cc==='slow'?.2:1,1,t);let hp=a.hp,owner=p.hp;g.deal(t,a,100,{fixed:true});close(hp-a.hp,50);close(owner-p.hp,50);delete a.status[cc];hp=a.hp;owner=p.hp;g.deal(t,a,100,{fixed:true});close(hp-a.hp,70);close(owner-p.hp,30);
 });
 test('Queequeg forced-motion ally also gets fifty-percent damage sharing',()=>{
- const {g,p,t}=quiet('queequeg'),a=ally(g,'faust');g.cast(p,'q',a);g.startMotion(a,{x:1,y:0},2,{kind:'knock'});const hp=p.hp;g.deal(t,a,100,{fixed:true});close(hp-p.hp,50);
+ const {g,p,t}=quiet('queequeg'),a=ally(g,'faust');g.cast(p,'a',a);g.startMotion(a,{x:1,y:0},2,{kind:'knock'});const hp=p.hp;g.deal(t,a,100,{fixed:true});close(hp-p.hp,50);
 });
 test('Queequeg relink, range break, owner death and target death remove the right defense buffs',()=>{
- for(const action of ['relink','range','owner-death','target-death']){const {g,p,t}=quiet('queequeg'),a=ally(g,'faust');g.cast(p,'q',a);if(action==='relink'){p.qCd=0;g.cast(p,'q',ally(g,'faust',41,9));}if(action==='range'){a.x=60;run(g,1.7);}if(action==='owner-death')g.kill(p,t);if(action==='target-death')g.kill(a,t);assert.equal(g.buff(a,'tetherArmor'),false,action);assert.equal(g.buff(a,'tetherGuard'),false,action);if(action!=='relink')assert.equal(g.buff(p,'tetherGuard'),false,action);}
+ for(const action of ['relink','range','owner-death','target-death']){const {g,p,t}=quiet('queequeg'),a=ally(g,'faust');g.cast(p,'a',a);if(action==='relink'){p.aCd=0;g.cast(p,'a',ally(g,'faust',41,9));}if(action==='range'){a.x=60;run(g,1.7);}if(action==='owner-death')g.kill(p,t);if(action==='target-death')g.kill(a,t);assert.equal(g.buff(a,'tetherArmor'),false,action);assert.equal(g.buff(a,'tetherGuard'),false,action);if(action!=='relink')assert.equal(g.buff(p,'tetherGuard'),false,action);}
 });
 test('Queequeg ultimate preserves infinite link and still shares a four-second movement buff',()=>{
- const {g,p}=quiet('queequeg'),a=ally(g);g.cast(p,'q',a);run(g,4);g.cast(p,'r',p);assert.equal(p.state.tether.until,Infinity);assert.equal(a.state.tetherResistance,4);close(a.buffs.queequegLinkedUlt-g.time,4);assert.equal(a.buffs.queequegUlt,undefined);run(g,4.1);assert.ok(p.state.tether);assert.equal(g.buff(a,'queequegUlt'),false);assert.ok(g.buff(a,'tetherGuard'));
+ const {g,p}=quiet('queequeg'),a=ally(g);g.cast(p,'a',a);run(g,4);g.cast(p,'r',p);assert.equal(p.state.tether.until,Infinity);assert.equal(a.state.tetherResistance,4);close(a.buffs.queequegLinkedUlt-g.time,4);assert.equal(a.buffs.queequegUlt,undefined);run(g,4.1);assert.ok(p.state.tether);assert.equal(g.buff(a,'queequegUlt'),false);assert.ok(g.buff(a,'tetherGuard'));
 });
 function shieldHealing(){const f=quiet('yi');f.a=ally(f.g,'meursault');for(const e of [f.p,f.a]){e.hp-=1000;e.lastAttackAt=100;e.lastDamageAt=100;}return f;}
-test('Yi passive grants a shield without healing its recipient',()=>{
- const {g,p,t,a}=shieldHealing();g.deal(p,t,1,{fixed:true});const before=a.hp;run(g,1);close(a.hp-before,0);assert.equal(g.yiShield(a).passive,'yi');
+test('Yi auxiliary grants a shield without healing its recipient',()=>{
+ const {g,p,t,a}=shieldHealing();p.state.fragments=1;g.cast(p,'a',p);const before=a.hp;run(g,1);close(a.hp-before,0);assert.equal(g.yiShield(a).passive,'yi');
 });
-test('Yi shield healing stops immediately on depletion and after expiry, even during combat',()=>{
- for(const action of ['deplete','expire']){const {g,p,t,a}=shieldHealing();g.deal(p,t,1,{fixed:true});if(action==='deplete')g.deal(t,a,300,{fixed:true});else g.time=3.01;const hp=a.hp;run(g,1);close(a.hp,hp);assert.equal(g.yiShield(a),undefined);}
+test('Yi shield expires without healing even during combat',()=>{
+ for(const action of ['deplete','expire']){const {g,p,t,a}=shieldHealing();p.state.fragments=1;g.cast(p,'a',p);if(action==='deplete')g.deal(t,a,300,{fixed:true});else g.time=3.01;const hp=a.hp;run(g,1);close(a.hp,hp);assert.equal(g.yiShield(a),undefined);}
 });
-test('Yi ultimate shields do not heal, and only a landing hit also triggers the passive shield',()=>{
- for(const hit of [false,true]){const {g,p,t,a}=shieldHealing();if(!hit)t.x=p.x+12;const hp=a.hp;assert.ok(g.cast(p,'r',p));assert.ok(g.shield(a)>=a.maxHp*.2);assert.equal(Boolean(g.yiShield(a)),hit);run(g,1);close(a.hp,hp);}
+test('Yi ultimate shields allies and earns a fragment on a landing hit',()=>{
+ for(const hit of [false,true]){const {g,p,t,a}=shieldHealing();if(!hit)t.x=p.x+12;const hp=a.hp;assert.ok(g.cast(p,'r',p));assert.ok(g.shield(a)>=a.maxHp*.2);assert.equal(p.state.fragments||0,Number(hit));assert.equal(g.yiShield(a),undefined);run(g,1);close(a.hp,hp);}
 });
-test('multiple Yi passive shields grant no healing and survive source death',()=>{
- const {g,p,t,a}=shieldHealing(),second=ally(g,'yi',41,9);g.deal(p,t,1,{fixed:true});g.deal(second,t,1,{fixed:true});g.kill(p,p);const hp=a.hp;run(g,1);close(a.hp-hp,0);assert.ok(g.yiShield(a));
+test('multiple Yi auxiliary shields grant no healing and survive source death',()=>{
+ const {g,p,t,a}=shieldHealing(),second=ally(g,'yi',41,9);p.state.fragments=1;g.cast(p,'a',p);second.state.fragments=1;g.cast(second,'a',second);g.kill(p,p);const hp=a.hp;run(g,1);close(a.hp-hp,0);assert.ok(g.yiShield(a));
 });

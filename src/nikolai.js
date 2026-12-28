@@ -2,8 +2,9 @@ import {NIKOLAI as P} from './nikolai-data.js';
 import {distance} from './geometry.js';
 const fx=(g,e,type,more={})=>g.effects.push({type,source:e.id,theme:'nikolai',x:e.x,y:e.y,life:.45,maxLife:.45,...more});
 export const marked=(g,e,t)=>Boolean(t?.alive&&t.state?.nikolaiMarks?.[e.id]?.until>g.time);
-export const target=(g,e)=>g.units.find(t=>marked(g,e,t));
-export const empowered=(g,e)=>e.key==='nikolai'&&Boolean(target(g,e)&&distance(e,target(g,e))<=P.markRange);
+export const target=(g,e)=>g.units?.find(t=>marked(g,e,t));
+export const inRange=(g,e)=>{const t=target(g,e);return Boolean(t&&distance(e,t)<=P.markRange);};
+export const empowered=(g,e)=>e.key==='nikolai'&&e.state?.cuttingUntil>g.time;
 export const order=(g,e)=>Object.values(e.state?.nikolaiOrders||{}).filter(v=>v.until>g.time);
 export const speedBonus=(g,e)=>(empowered(g,e)?P.markSpeed:0)+(order(g,e).length?P.qSpeed:0);
 export const powerBonus=(g,e)=>order(g,e).some(v=>v.mode==='power')?P.qPower:0;
@@ -58,7 +59,7 @@ export function cast(g,e,slot,p,d,options={}){
   for(const a of g.champions(e.team))if(a.alive&&!g.hidden(a)&&distance(e,a)<=P.qRange+a.radius){a.state.nikolaiOrders??={};a.state.nikolaiOrders[e.id]={source:e.id,until,mode:'regen',next:g.time+P.qEvery};fx(g,e,'nikolaiBuff',{x:a.x,y:a.y,target:a.id});}
   fx(g,e,'nikolaiCommand',{r:P.qRange,life:.65,maxLife:.65});
  }
- g.emitSound('cast',e,{slot:'q',phase:'nikolai-command'});return true;
+ g.emitSound('cast',e,{slot:'a',phase:'nikolai-command'});return true;
 }
 export function tick(g,e){
  for(const [id,v]of Object.entries(e.state.nikolaiOrders||{})){

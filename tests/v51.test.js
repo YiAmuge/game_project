@@ -14,12 +14,12 @@ function arena(key='faust'){
  return{g,p};
 }
 function target(g,x=31,key='faust'){const t=g.makeChampion(key,1,8);Object.assign(t,{x,y:20,maxHp:100000,hp:100000,armor:0,lastAttackAt:999,lastDamageAt:999});return t;}
-test('Ishmael weakness stacks twice, refreshes for 1.5 seconds and expires without lingering power loss',()=>{
- const{g,p}=arena('ishmael'),t=target(g);const hit=()=>{p.ammo=g.ammoCap(p);p.attackCd=0;assert.ok(g.attack(p,t));};hit();near(g.powerWeak(t),.02);g.time=11;hit();near(g.powerWeak(t),.04);near(t.state.ishmaelWeak[p.id].until,12.5);g.time=12.499;near(g.powerWeak(t),.04);g.time=12.5;near(g.powerWeak(t),0);hit();near(g.powerWeak(t),.02);run(g,1.51);near(g.powerWeak(t),0);assert.equal(t.state.ishmaelWeak[p.id],undefined);
+test('Ishmael weakness refreshes for two seconds and expires without lingering power loss',()=>{
+ const{g,p}=arena('ishmael'),t=target(g);const hit=()=>{p.qCd=0;assert.ok(g.cast(p,'q',t));};hit();near(g.powerWeak(t),.3);g.time=11;hit();near(g.powerWeak(t),.3);g.time=12.999;near(g.powerWeak(t),.3);g.time=13;near(g.powerWeak(t),0);hit();near(g.powerWeak(t),.3);run(g,2.01);near(g.powerWeak(t),0);
 });
 test('Ishmael respects debuff immunity and weakness from separate owners expires independently',()=>{
- const{g,p}=arena('ishmael'),t=target(g,31,'meursault');g.addBuff(t,'resolve',3);g.attack(p,t);near(g.powerWeak(t),0);delete t.buffs.resolve;
- const other=g.makeChampion('ishmael',0,2);Object.assign(other,{x:30,y:20});p.attackCd=0;p.ammo=2;g.attack(p,t);g.time=11;g.attack(other,t);g.time=11.6;near(g.powerWeak(t),.02);g.time=12.5;near(g.powerWeak(t),0);
+ const{g,p}=arena('ishmael'),t=target(g,31,'meursault');g.addBuff(t,'resolve',3);g.cast(p,'q',t);near(g.powerWeak(t),0);delete t.buffs.resolve;
+ const other=g.makeChampion('ishmael',0,2);Object.assign(other,{x:30,y:20});p.attackCd=0;p.ammo=2;p.qCd=0;g.cast(p,'q',t);g.time=11;g.cast(other,'q',t);g.time=11.6;near(g.powerWeak(t),.3);g.time=13;near(g.powerWeak(t),0);
 });
 test('Ryoshu Q recharges at base eight seconds and refills one round on cast regardless of enemy contact',()=>{
  const{g,p}=arena('ryoshu'),t=target(g,32);g.addShield(t,5000,'test',10);p.ammo=0;assert.equal(CHAMPIONS.ryoshu.q,8);near(g.cooldown(p,'q'),8);assert.ok(g.cast(p,'q',{x:34,y:20}));near(p.qCd,8);run(g,.55);near(p.ammo,1);near(t.hp,t.maxHp);run(g,.5);near(p.ammo,1);

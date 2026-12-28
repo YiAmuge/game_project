@@ -15,7 +15,7 @@ function arena(key='faust'){
 }
 function run(g,s,fn=()=>{}){for(let i=0;i<Math.round(s*120);i++){g.step(1/120);fn();}}
 test('Rodja keeps three toss results and buffs without a duplicate stack HUD',()=>{
- const {g,p}=arena('rodya');g.cast(p,'q',p);assert.equal(p.state.coinResults.length,3);assert.equal(p.state.coinHeads+p.state.coinTails>=3,true);assert.equal(stackInfo(p,g),null);assert.ok(g.buff(p,'coins')||g.buff(p,'coinSpeed'));
+ const {g,p}=arena('rodya');g.cast(p,'a',p);assert.equal(p.state.coinResults.length,3);assert.equal(p.state.coinHeads+p.state.coinTails>=3,true);assert.equal(stackInfo(p,g),null);assert.ok(g.buff(p,'coins')||g.buff(p,'coinSpeed'));
 });
 test('Rodja and Ishmael ultimate art is scaled independently of their unchanged collision widths',()=>{
  for(const [key,width] of [['rodya',.36],['ishmael',.585]]){
@@ -54,8 +54,8 @@ test('Ppui ultimate has twenty-two forward visual nails per volley with the same
  const {g,p,t}=arena('ppui'),damage=[],deal=g.deal.bind(g);g.deal=(a,b,n,o)=>{if(a===p&&b===t)damage.push(n);return deal(a,b,n,o);};g.cast(p,'r',t);run(g,.01);const fx=g.effects.find(f=>f.type==='nailVolley'),flight=fanFlight({...fx,type:'nailFan',at:10},.18);assert.equal(flight.length,22);for(const p of flight)assert.ok(p.target.x>=fx.x);
  run(g,2.1);assert.equal(damage.length,10);close(damage.reduce((a,b)=>a+b,0),550);
 });
-test('Ppui tactical effect is centered on its caster with its real seven-unit radius',()=>{
- const {g,p}=arena('ppui'),v=new ChampionVFX(new SkillVFX()),point={x:24,y:21};g.cast(p,'q',point);v.sync(g);const f=v.effects.find(e=>e.type==='petalField');assert.equal(f.x,p.x);assert.equal(f.y,p.y);assert.equal(f.r,7);assert.equal(f.life,.6);
+test('Ppui auxiliary effect is centered on the caster with its real seven-unit radius',()=>{
+ const {g,p}=arena('ppui'),v=new ChampionVFX(new SkillVFX()),point={x:24,y:21};g.cast(p,'a',point);v.sync(g);const f=v.effects.find(e=>e.type==='petalField');assert.equal(f.x,p.x);assert.equal(f.y,p.y);assert.equal(f.r,7);assert.equal(f.life,.6);
 });
 test('Yan sword falls only during the final 0.15 seconds and reaches ground at the damage moment',()=>{
  assert.equal(fallingSwordHeight(.151),null);assert.equal(fallingSwordHeight(-.01),null);close(fallingSwordHeight(.15),11);close(fallingSwordHeight(0),0);let previous=11;for(let remaining=.14;remaining>=0;remaining-=.01){const height=fallingSwordHeight(remaining);assert.ok(height<previous);previous=height;}

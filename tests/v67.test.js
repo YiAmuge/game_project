@@ -44,7 +44,7 @@ test('endpoint attack areas count as nearby battle while future timestamps do no
  const{g,p}=arena(),t=foe(g,p.x+g.attackRange(p)+1);g.time=8;t.lastCombat=8;near(attackGuideOpacity(g),1);const other=arena();other.g.time=8;other.p.lastAttackAt=99;near(attackGuideOpacity(other.g),0);
 });
 test('a timed passive stays hidden while ready, appears during cooldown, and disappears when cooldown ends',()=>{
- const{g,p}=arena('yi'),has=()=>mobileStatusEntries(g,p).some(s=>s.kind==='passive');assert.ok(!has());p.passiveReady=2;assert.ok(has());g.time=2;assert.ok(!has());p.shields.push({passive:'yi',value:80,until:5});assert.ok(has());g.time=5;assert.ok(!has());
+ const{g,p}=arena('ishmael'),has=()=>mobileStatusEntries(g,p).some(s=>s.kind==='passive');assert.ok(!has());p.passiveReady=2;assert.ok(has());g.time=2;assert.ok(!has());g.addBuff(p,'ishmaelSurvive',3);assert.ok(has());g.time=5;assert.ok(!has());
 });
 test('active timed passive effects remain visible without a running cooldown',()=>{
  const{g,p}=arena('gregor');g.addBuff(p,'mutant',5);assert.ok(mobileStatusEntries(g,p).some(s=>s.kind==='passive'&&s.ready));delete p.buffs.mutant;assert.ok(!mobileStatusEntries(g,p).some(s=>s.kind==='passive'));

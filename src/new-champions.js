@@ -73,7 +73,7 @@ export function basic(g,e,p,d){
   let primaryBonus=0;
   g.bullet(e,d,182,g.attackRange(e),{speed:16,width:.22,beforeHit:(t,shot)=>{primaryBonus=harpoonBonus(g,e,t);shot.damage*=primaryBonus;},onHit:t=>{
    if(!primaryBonus)return;
-   if(t.kind==='champion'&&t.alive&&!g.debuffImmune?.(t)){const mark={source:e.id,team:e.team,until:g.time+4};t.state.harpoon=mark;(t.state.harpoons??={})[e.id]=mark;t.revealedUntil=g.time+2.5;g.status(t,'armorDown',25,3,e);t.visuals.harpoon={until:g.time+4,theme:'ahab'};}
+   applyHarpoon(g,e,t);
    g.action(e,'basic',()=>{for(const u of [...g.units])if(g.hostile(e,u)&&distance(u,t)<=2+u.radius&&g.clearLine(t,u)){const bonus=u===t?primaryBonus:harpoonBonus(g,e,u);if(bonus)g.deal(e,u,84*bonus);}});
    g.effects.push({type:'burst',x:t.x,y:t.y,r:2,theme:e.key,life:.45,maxLife:.45});
   }});return true;
@@ -99,7 +99,7 @@ export function cast(g,e,slot,p,d){
   }else{
    e.ammo=Math.min(g.ammoCap(e),e.ammo+2);g.teleport(e,g.safeLanding(e,p,7));const t=targetAt(g,e,e,1.2);
    // Apply the forced mark after the opening strike so the following three hits preserve it.
-   if(t){g.deal(e,t,300);if(t.alive){g.status(t,'root',1,.7,e);nellyMark(g,e,t,true);}}g.effects.push({type:'slash',x:e.x,y:e.y,r:2,angle:e.facing,spread:2.8,theme:e.key,life:.5,maxLife:.5});
+   if(t){g.deal(e,t,300);if(t.alive){nellyMark(g,e,t,true);}}g.effects.push({type:'slash',x:e.x,y:e.y,r:2,angle:e.facing,spread:2.8,theme:e.key,life:.5,maxLife:.5});
   }return true;
  }
  if(e.key==='ahab'){
@@ -130,3 +130,5 @@ export function tick(g,e){
   e.qCd=Math.max(0,(s.qDelayUntil||0)-g.time,s.knifeCharges>0?0:s.knifeReady-g.time);
  }
 }
+
+export function applyHarpoon(g,e,t){if(t.kind==='champion'&&t.alive&&!g.debuffImmune?.(t)){const mark={source:e.id,team:e.team,until:g.time+4};t.state.harpoon=mark;(t.state.harpoons??={})[e.id]=mark;t.revealedUntil=g.time+2.5;g.status(t,'armorDown',25,3,e);t.visuals.harpoon={until:g.time+4,theme:'ahab'};}}

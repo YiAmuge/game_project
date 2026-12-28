@@ -40,9 +40,9 @@ test('squad power and movement affect commander and actual soldier damage while 
  near(g.combatPower(p),power*1.1);near(g.combatPower(u),power*.2*1.1);near(g.speed(p),speed*1.1);near(g.reloadMultiplier(p),reload);near(g.reloadMultiplier(u),reload);
  const dealt=g.deal(u,t,15,{damageKind:'basic'});near(dealt,15*(1+(u.snapshot.damagePower*1.1-1)*.55));v.alive=false;near(g.combatPower(p),power*1.05);near(g.combatPower(u),power*.2*1.05);near(g.deal(u,t,15,{damageKind:'basic'}),15*(1+(u.snapshot.damagePower*1.05-1)*.55));
 });
-test('false orders heal their consuming champion once, including a lethal hit, with half healing for distorted Yan',()=>{
- const{g,p}=arena('yan'),t=hero(g),a=hero(g,'faust',0,40,28);a.hp-=1000;Yan.mark(g,p,t);const hp=a.hp;g.deal(a,t,200000,{fixed:true});near(a.hp-hp,200);assert.equal(t.alive,false);near(a.kills,1);
- const second=hero(g);p.state.ominous=6;g.cast(p,'r',p);p.hp-=500;Yan.mark(g,p,second);const old=p.hp;g.deal(p,second,1,{fixed:true});near(p.hp-old,100);g.deal(p,second,1,{fixed:true});near(p.hp-old,100);
+test('false orders do not heal the consuming champion on lethal hits or during distortion',()=>{
+ const{g,p}=arena('yan'),t=hero(g),a=hero(g,'faust',0,40,28);a.hp-=1000;Yan.mark(g,p,t);const hp=a.hp;g.deal(a,t,200000,{fixed:true});near(a.hp-hp,0);assert.equal(t.alive,false);near(a.kills,1);
+ const second=hero(g);p.state.ominous=6;g.cast(p,'r',p);p.hp-=500;Yan.mark(g,p,second);const old=p.hp;g.deal(p,second,1,{fixed:true});near(p.hp-old,0);g.deal(p,second,1,{fixed:true});near(p.hp-old,0);
 });
 test('Yan reaches seven on full charge, gains temporary armor, and moves faster during tactical barrage',()=>{
  const{g,p}=arena('yan'),t=hero(g,'faust',1,47.4),armor=g.armor(p),speed=g.speed(p);g.attack(p,t);near(g.armor(p),armor*1.065);run(g,1.5);near(Yan.chargeShape(g,p,t).range,7);Yan.release(g,p,t);assert.ok(t.hp<100000);near(g.armor(p),armor);g.cast(p,'q',{x:48,y:25});near(g.speed(p),speed*1.12);run(g,1.81);near(g.speed(p),speed);
@@ -78,9 +78,9 @@ test('tower plinth anchors use the ground-plane midpoint inside the front foot l
  for(const f of Object.entries(WORLD_FRAMES).filter(([key])=>key.endsWith('_tower')).map(([,f])=>f)){assert.ok(f.ground);assert.ok(f.ground[1]<f.foot[1]);assert.ok(Math.abs(f.ground[0]-.5)<.025);}
 });
 test('every champion and form exposes complete summary, detail, resources and range facts',()=>{
- for(const key of Object.keys(CHAMPIONS))for(const form of(key==='sora'||key==='yan'?[false,true]:[false])){const stats=championReferenceStats(key,form);assert.ok(stats.health>0&&stats.armor>=0);for(let n=0;n<(form?3:4);n++){const r=skillReference(key,n,form);assert.ok(r.title&&r.cooldown&&r.summary&&r.details&&r.ranges.length,`${key}/${form}/${n}`);assert.ok(r.ranges.every(p=>p.label&&p.text));}}
+ for(const key of Object.keys(CHAMPIONS))for(const form of(key==='sora'||key==='yan'?[false,true]:[false])){const stats=championReferenceStats(key,form);assert.ok(stats.health>0&&stats.armor>=0);for(let n=0;n<(form?3:5);n++){const r=skillReference(key,n,form);assert.ok(r.title&&r.cooldown&&r.summary&&r.details&&r.ranges.length,`${key}/${form}/${n}`);assert.ok(r.ranges.every(p=>p.label&&p.text));}}
  assert.match(skillReference('nelly',2).cooldown,/최대 2회/);assert.equal(skillReference('ryoshu',2).cooldown,'쿨타임 8초');assert.match(skillReference('sora',2,true).cooldown,/6초 · 최대 2회/);assert.match(skillReference('don',2).details,/최소 120 ~ 최대 450/);assert.match(skillReference('don',2).details,/탄창.*2개/);assert.match(skillReference('don',2).details,/10%.*돌려/);assert.match(skillReference('dongrang',0).details,/1000.*궁극기 피해.*25/);assert.doesNotMatch(skillReference('dongrang',3).details,/고정|일반 피해/);
- assert.match(skillReference('jamila',1).details,/0.12초/);assert.match(skillReference('jamila',3).details,/전투력.*이동속도/);assert.equal(skillReference('sora',0,true).title,'당연한 믿음');
+ assert.match(skillReference('jamila',4).details,/0.12초/);assert.match(skillReference('jamila',3).details,/전투력.*이동속도/);assert.equal(skillReference('sora',0,true).title,'당연한 믿음');
 });
 test('numeric effect colors distinguish healing, damage and fixed damage and always escape markup',()=>{
  assert.match(skillTextHTML('200 회복한다.'),/class="skill-value healing">200/);assert.match(skillTextHTML('최소 120 ~ 최대 450 피해를 입힌다.'),/class="skill-value damage">최소 120 ~ 최대 450/);assert.match(skillTextHTML('최대 체력의 4.5% 고정 피해'),/class="skill-value true">4.5%/);assert.match(skillTextHTML('(12 + 현재 체력의 1.5%) 고정 화상'),/class="skill-value true">\(12 \+ 현재 체력의 1.5%\)/);assert.doesNotMatch(skillTextHTML('<img src=x onerror=alert(1)>'),/<img/);

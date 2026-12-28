@@ -60,7 +60,7 @@ test('a locked target is never updated or acquired through lost vision',()=>{
 test('in-range targets are preferred before unselected visible targets outside range',()=>{
  const{g,p}=arena('jamila'),far=foe(g,70,25,1),close=foe(g,44,25,9000);assert.equal(mobileAutoAim(g,p).target,close);assert.equal(mobileAutoAim(g,p,'basic',{targetId:far.id}).target,far);
 });
-for(const[key,radius]of[['rudolph',2.1675],['marton',2.2]])test(`${key} basic autoaim acquires and damages targets at the endpoint area's outer edge`,()=>{
+for(const[key,radius]of[['rudolph',2.1675],['marton',0]])test(`${key} basic autoaim acquires and damages targets at the endpoint area's outer edge`,()=>{
  const{g,p}=arena(key),range=g.attackRange(p),t=foe(g,p.x+range+radius+.3);near(basicAimReach(g,p),range+radius);assert.ok(mobileAttackTargets(g,p).includes(t));const aim=mobileAutoAim(g,p);assert.equal(aim.target,t);assert.ok(g.attack(p,aim.point));assert.ok(t.hp<5000);t.x+=1;assert.ok(!mobileAttackTargets(g,p).includes(t));
 });
 test('Ppui basic autoaim never selects a distant wounded ally',()=>{

@@ -18,7 +18,7 @@ export function frame(g){
  frames.set(g,f);return f;
 }
 const enemyTowers=(g,e)=>frame(g).towers[1-e.team];
-export const basicReach=(g,e)=>dashBasic(g,e)?(e.key==='ezra'?Ezra.attackReach(g,e):g.attackRange(e)+(e.key==='mei'?1.6:0))+1.2:e.key==='ezra'?Ezra.attackReach(g,e):g.attackRange(e)+(e.key==='marton'?2.2:e.key==='rudolph'?2.1675:0);
+export const basicReach=(g,e)=>dashBasic(g,e)?(e.key==='ezra'?Ezra.attackReach(g,e):g.attackRange(e)+(e.key==='mei'?1.6:0))+1.2:e.key==='ezra'?Ezra.attackReach(g,e):g.attackRange(e)+(e.key==='rudolph'?2.1675:0);
 export function canSiege(g,e,tower){
  if(e.hp/e.maxHp<.55||tower.aggro===e.id||tower.targetId===e.id)return false;
  const f=frame(g);let memo=f.cover.get(e.id);if(!memo){memo=new Map();f.cover.set(e.id,memo);}if(memo.has(tower.id))return memo.get(tower.id);
@@ -92,17 +92,17 @@ const supportKeys=new Set(['ppui','honglu','queequeg','meursault','yi','queen'])
 export function supportSkills(g,e,enemy){
  if(!supportKeys.has(e.key))return;
  if(g.time<(e.aiSupportAt||0))return;e.aiSupportAt=g.time+.15;const ally=healTarget(g,e,8),lowEnemy=enemy?.kind==='champion'&&enemy.hp/enemy.maxHp<.3;
- if(e.key==='ppui'&&!Buffet.active(e)&&ally&&distance(e,ally)<=7&&ally.hp/ally.maxHp<.65)g.cast(e,'q',e);
+ if(e.key==='ppui'&&!Buffet.active(e)&&ally&&distance(e,ally)<=7&&ally.hp/ally.maxHp<.65){g.cast(e,'a',e);g.cast(e,'q',ally);}
  if(e.key==='honglu'){
-  if((ally&&distance(e,ally)<=6||enemy&&distance(e,enemy)<=6)&&(!e.state.insightUntil||ally&&ally.hp/ally.maxHp<.25||e.state.insightUntil-g.time<.15))g.cast(e,'q',e);
+  if((ally&&distance(e,ally)<=6||enemy&&distance(e,enemy)<=6)&&(!e.state.insightUntil||ally&&ally.hp/ally.maxHp<.25||e.state.insightUntil-g.time<.15))g.cast(e,'a',e);
   const urgent=ally&&(ally.hp/ally.maxHp<.25||cleansable(g,ally))&&!lowEnemy;if(!g.zones.some(z=>z.kind==='waterfall'&&z.source===e&&z.until>g.time)&&(enemy?.kind==='champion'||urgent))g.cast(e,'r',jointAim(g,e,enemy,urgent?ally:null,8.5,6.5));
  }
  if(e.key==='queequeg'){
-  const link=ally||frame(g).champions[e.team].find(a=>a!==e&&a.alive&&distance(a,e)<=8);if(link&&!e.state.tether)g.cast(e,'q',link);
+  const link=ally||frame(g).champions[e.team].find(a=>a!==e&&a.alive&&distance(a,e)<=8);if(link&&!e.state.tether)g.cast(e,'a',link);
   if(!g.buff(e,'queequegUlt')&&(e.hp/e.maxHp<.4||link&&link.hp/link.maxHp<.5))g.cast(e,'r',e);
  }
  if(e.key==='queen'&&enemy?.kind!=='champion'&&ally&&ally.hp/ally.maxHp<.25&&!e.state.queenQ)g.cast(e,'q',ally);
- if(e.key==='meursault'&&cleansable(g,e))g.cast(e,'q',e);
+ if(e.key==='meursault'&&cleansable(g,e))g.cast(e,'a',e);
  if(e.key==='yi'&&ally&&(ally.hp/ally.maxHp<.4||cleansable(g,ally)))g.cast(e,'r',jointAim(g,e,enemy,ally,6.4,5.5));
 }
 export function basicTarget(g,e,enemy){
@@ -112,9 +112,16 @@ export function basicTarget(g,e,enemy){
 }
 export function combatSkills(g,e,target){
  if(!target||!safeTowerTarget(g,e,target)||g.time<(e.aiSkillAt||0))return;e.aiSkillAt=g.time+.15;supportSkills(g,e,target);const d=distance(e,target);
+ if((e.aCd<=0||e.goldenBough&&e.key==='yan')&&d<=8){
+  const use={maxim:d>2.5&&d<=5,starbuck:d>3,don:e.hp>e.maxHp*.25,gregor:e.hp>e.maxHp*.1||e.state.mutations>=7,
+   outis:e.ammo<2,myo:e.ammo<2,jamila:!e.ammo,ezra:e.hp<e.maxHp*.9,alisa:e.hp<e.maxHp*.75,moses:e.state.mosesAir<20,
+   ppui:e.buffet&&d<=5,honglu:false,queequeg:false,nikolai:false,denis:false,gahwan:e.hp<e.maxHp*.5&&!e.state.warpUntil,
+   dongrang:d<=4.8,ryoshu:d<=4,heathcliff:d<=3.6,queen:!g.buff(e,'hateLight')};
+  if(use[e.key]!==false)g.cast(e,'a',target);
+ }
  if(Buffet.eligible(g,e)&&g.time-e.lastCombat>2){g.recall(e,{mode:'buffet'});return;}if(Buffet.active(e)){if(d<=7)g.cast(e,'q',target);if(d<=8&&!e.state.buffetR)g.cast(e,'r',target);return;}
- if(e.key==='denis'){if(!e.state.denisRound)g.cast(e,'q',e,{direction:target.kind==='champion'?'left':'right'});if(target.kind==='champion'&&d<=10)g.cast(e,'r',target);return;}
- if(e.key==='nikolai'){const allies=g.champions(e.team).filter(a=>a.alive&&distance(e,a)<=8);if(Nikolai.recast(g,e)){if(allies.every(a=>a.hp>a.maxHp*.75))g.cast(e,'q',e);}else if(allies.some(a=>a.hp<a.maxHp*.85)||target.kind==='champion')g.cast(e,'q',e);if(target.kind==='champion'&&d<=7.5)g.cast(e,'r',target);return;}
+ if(e.key==='denis'){if(e.ammo>=2)g.cast(e,'q',target);if(!e.state.denisRound)g.cast(e,'a',e,{direction:target.kind==='champion'?'left':'right'});if(target.kind==='champion'&&d<=10)g.cast(e,'r',target);return;}
+ if(e.key==='nikolai'){if(d<=6)g.cast(e,'q',target);const allies=g.champions(e.team).filter(a=>a.alive&&distance(e,a)<=8);if(Nikolai.recast(g,e)){if(allies.every(a=>a.hp>a.maxHp*.75))g.cast(e,'a',e);}else if(allies.some(a=>a.hp<a.maxHp*.85)||target.kind==='champion')g.cast(e,'a',e);if(target.kind==='champion'&&d<=7.5)g.cast(e,'r',target);return;}
  if(e.key==='maxim'){if(e.state.maximQ){e.state.maximQ.target=target.id;return;}if(target.kind==='champion'&&d<=12)g.cast(e,'r',target);if(!e.state.maximR&&d>MAXIM.nearRange&&d<15)g.cast(e,'q',target);return;}
  if(e.key==='mei'){if(e.state.meiQRecastUntil>g.time&&d<=3.6)g.cast(e,'q',target);else if(!e.state.meiQPhase&&d<=5.5)g.cast(e,'q',target);if(target.kind==='champion'&&d<=(e.state.meiKickAt!==undefined&&g.time-e.state.meiKickAt<=1.3?2.7:4.6))g.cast(e,'r',target);return;}
  if(e.key==='moses'){const ally=healTarget(g,e,6);if(Moses.pending(e).length<2){const choice=ally?'right':d<=8.6?'down':'left';g.cast(e,'q',target,{direction:choice});}if(target.kind==='champion'&&d<22)g.cast(e,'r',target);return;}
@@ -124,7 +131,7 @@ export function combatSkills(g,e,target){
  if(e.state.hohenCharge||e.state.donCharge)return;
  if(e.key==='yan'){g.cast(e,'r',target);if(d<=5)g.cast(e,'q',target);return;}
  if(e.key==='sora'){g.cast(e,'r',target);if(d<=4.5)g.cast(e,'q',target);return;}
- if(!['ppui','queequeg','honglu','meursault'].includes(e.key)&&d<=7&&!(e.key==='alisa'&&g.buff(e,'alisaReload')&&e.hp/e.maxHp>.65&&e.buffs.alisaReload-g.time>.4))g.cast(e,'q',target,DRAG_KEYS.includes(e.key)?{direction:'right'}:{});
+ if(e.key!=='ppui'&&d<=7&&!(e.key==='alisa'&&g.buff(e,'alisaReload')&&e.hp/e.maxHp>.65&&e.buffs.alisaReload-g.time>.4))g.cast(e,'q',target,DRAG_KEYS.includes(e.key)?{direction:'right'}:{});
  if(!Bough.storm(g,e)&&!['queequeg','honglu'].includes(e.key)&&d<=(e.key==='meursault'?5:e.key==='alisa'?4:8))g.cast(e,'r',target);
 }
 export function shop(g,e,dt){return shoppingTrip(g,e,dt);}

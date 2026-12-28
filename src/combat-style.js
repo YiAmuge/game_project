@@ -66,7 +66,7 @@ export function visualShape(fx){
  if(fx.type==='line'&&fx.theme==='hohenheim')return {kind:'rect',range:Math.hypot(fx.to.x-fx.x,fx.to.y-fx.y),width:.4,angle:Math.atan2(fx.to.y-fx.y,fx.to.x-fx.x)};
  if(fx.type==='whipArc')return {kind:'circle',range:2.1675};
  if(fx.type==='gregorPierce')return {kind:'rect',range:r,width:fx.width*2,angle};
- if(fx.type==='guboBlast')return {kind:'cone',range:r,spread:FAN_ANGLE,angle};
+ if(fx.type==='guboBlast')return {kind:'cone',range:r,spread:fx.spread??FAN_ANGLE,angle};
  if(fx.spread&&!fx.circle)return {kind:'cone',range:r,spread:fx.spread>=Math.PI*2?fx.spread:fx.damageKind==='basic'?basicFanAngle(fx.theme):FAN_ANGLE,angle};
  return {kind:'circle',range:r};
 }

@@ -80,13 +80,13 @@ test('Ahab cover buffs real projectiles, linked proc-free damage and periodic al
  const {g,p}=quiet('ahab'),t=target(g,43),ally=target(g,41,9,0);g.attack(p,t);run(g,.25);assert.ok(t.state.harpoon);
  const hp=t.hp;g.deal(ally,t,100,{fixed:true,proc:false});close(hp-t.hp,130);close(p.state.coverStacks,1);const interval=g.reloadInterval(p);
  g.deal(ally,t,100,{fixed:true});close(p.state.coverStacks,1);g.time=1.86;g.deal(ally,t,100,{fixed:true,proc:false});close(p.state.coverStacks,2);assert.ok(g.reloadInterval(p)<=interval);close(g.reloadMultiplier(p),1.15+.4);
- p.qCd=0;g.cast(p,'q',p);const h=t.hp;g.deal(ally,t,100,{fixed:true,proc:false});close(h-t.hp,100);
+ p.aCd=0;g.cast(p,'a',p);const h=t.hp;g.deal(ally,t,100,{fixed:true,proc:false});close(h-t.hp,100);
 });
 test('one captains mark does not overwrite another captains cover eligibility',()=>{
  const {g,p}=quiet('ahab'),t=target(g,43),captain=target(g,40,9,0,'ahab'),ally=target(g,41,10,0);g.attack(p,t);run(g,.25);g.attack(captain,t);run(g,.3);g.kill(captain,t);const hp=t.hp;g.deal(ally,t,100,{fixed:true,proc:false});close(hp-t.hp,130);assert.ok(g.buff(p,'ahabCover'));
 });
 test('guard excludes invulnerable allies, redirects thirty percent and never lowers an ally below twenty percent',()=>{
- const {g,p}=quiet('ahab'),t=target(g),invalid=target(g,41,8,0),ally=target(g,42,9,0);invalid.hp=9000;invalid.invulnerableUntil=10;ally.hp=4000;g.cast(p,'q',p);assert.equal(guardAlly(g,p),ally);
+ const {g,p}=quiet('ahab'),t=target(g),invalid=target(g,41,8,0),ally=target(g,42,9,0);invalid.hp=9000;invalid.invulnerableUntil=10;ally.hp=4000;g.cast(p,'a',p);assert.equal(guardAlly(g,p),ally);
  const hp=p.hp;g.deal(t,p,100,{fixed:true});close(hp-p.hp,70);close(ally.hp,3970);close(invalid.hp,9000);
  g.deal(t,p,100000,{fixed:true});close(ally.hp,ally.maxHp*.2);assert.ok(ally.alive);
 });

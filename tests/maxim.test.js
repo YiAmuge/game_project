@@ -50,11 +50,11 @@ test('forced movement and respawn do not grant Rhino distance or shields',()=>{
 test('near basic consumes one round and hits the exact forward semicircle for 200 damage',()=>{
  const{g,p}=arena(),front=target(g,42.45),side=target(g,40,22.45),back=target(g,39),far=target(g,42.7,20,{radius:.01});assert.ok(g.attack(p,{x:42.5,y:20}));assert.equal(p.ammo,2);assert.equal(p.motion,undefined);near(100000-front.hp,damage(g,p,200));near(100000-side.hp,damage(g,p,200));near(back.hp,100000);near(far.hp,100000);assert.equal(g.attack(p,front),false);near(p.attackCd,.7);
 });
-test('far basic drives through enemies, hits each once for 155 and ends at the designated distance',()=>{
- const{g,p}=arena(),a=target(g,41.5),b=target(g,43),off=target(g,42,22);assert.ok(g.attack(p,{x:44.5,y:20}));assert.equal(p.motion.actionTag,'maximBasic');run(g,.3);near(p.x,44.5,.01);near(100000-a.hp,damage(g,p,155));near(100000-b.hp,damage(g,p,155));near(off.hp,100000);assert.equal(p.ammo,2);
+test('auxiliary drives through enemies, hits each once for 180 and ends at the designated distance',()=>{
+ const{g,p}=arena(),a=target(g,41.5),b=target(g,43),off=target(g,42,22);assert.ok(g.cast(p,'a',{x:44.5,y:20}));assert.equal(p.motion.actionTag,'maximCrash');run(g,.3);near(p.x,44.5,.01);near(100000-a.hp,damage(g,p,180));near(100000-b.hp,damage(g,p,180));near(off.hp,100000);assert.equal(p.ammo,3);
 });
-test('root blocks the dash basic without spending ammo while a near swing remains usable',()=>{
- const{g,p}=arena();g.status(p,'root',1,1,p);assert.equal(g.attack(p,{x:44,y:20}),false);assert.equal(p.ammo,3);assert.ok(g.attack(p,{x:41,y:20}));assert.equal(p.ammo,2);
+test('root blocks the auxiliary dash without spending ammo while a near swing remains usable',()=>{
+ const{g,p}=arena();g.status(p,'root',1,1,p);assert.equal(g.cast(p,'a',{x:44,y:20}),false);assert.equal(p.ammo,3);assert.ok(g.attack(p,{x:41,y:20}));assert.equal(p.ammo,2);
 });
 test('normal reload restores one round every 0.9 seconds after attack recovery',()=>{
  const{g,p}=arena();g.attack(p,{x:41,y:20});run(g,1.59);assert.equal(p.ammo,2);run(g,.02);assert.equal(p.ammo,3);
@@ -156,8 +156,8 @@ test('head enlargement preserves shaft and pommel geometry and the actual drawn 
   if(scale>1){near(calls[1][6]/calls[1][2],scale);near(calls[1][7]/calls[1][3],scale);near(calls[0][6]/calls[0][2],1);}
  }}finally{globalThis.Image=oldImage;globalThis.document=oldDocument;}
 });
-test('basic guide separates both ranges without drawing a dash-area polygon or an arrival ring',()=>{
- const{g,p}=arena(),circles=[],c={setLineDash(){}};preview({ctx:c,line(){},circle(x,y,r){circles.push(r);},polygon(){assert.fail('dash area should not be drawn');}},p,g);assert.deepEqual(circles,[2.5,4.5]);g.attack(p,{x:44.5,y:20});run(g,.3);
+test('basic guide shows only melee range without drawing a dash-area polygon or an arrival ring',()=>{
+ const{g,p}=arena(),circles=[],c={beginPath(){},moveTo(){},arc(){},closePath(){},fill(){}};preview({ctx:c,line(){},circle(x,y,r){circles.push(r);},polygon(){assert.fail('dash area should not be drawn');}},p,g);assert.deepEqual(circles,[2.5]);g.attack(p,{x:44.5,y:20});run(g,.3);
  let rings=0;drawMaximScene({save(){},restore(){},fillRect(){},beginPath(){rings++;}}, {worldToScreen:p=>p},g);assert.equal(rings,0);
 });
 test('rush collision reuses Heathcliff landing audio and the ultimate delivers a stronger version at impact',()=>{
@@ -166,9 +166,9 @@ test('rush collision reuses Heathcliff landing audio and the ultimate delivers a
  g.soundEvents=[];g.cast(p,'r',g.input.aim);run(g,.995);assert.ok(!g.soundEvents.some(e=>e.kind==='slam'));run(g,.01);const slams=g.soundEvents.filter(e=>e.kind==='slam');assert.equal(slams.length,1);const r=recordingProfile(soundVoice(slams[0]));assert.equal(r.id,'groundImpact');assert.ok(r.gain>q.gain);assert.ok(r.duration>q.duration);
 });
 
-test('aiming at exactly 2.5 swings; aiming past 2.5 starts the dash',()=>{
- for(const [length,dashes] of [[2.5,false],[2.5001,true]]){
-  const{g,p}=arena(),t=target(g,42);g.attack(p,{x:p.x+length,y:p.y});assert.equal(p.motion?.actionTag==='maximBasic',dashes);run(g,.2);near(100000-t.hp,damage(g,p,dashes?155:200));
+test('far and near basic inputs both swing in place',()=>{
+ for(const length of [2.5,2.5001]){
+  const{g,p}=arena(),t=target(g,42);g.attack(p,{x:p.x+length,y:p.y});assert.equal(p.motion,undefined);run(g,.2);near(100000-t.hp,damage(g,p,200));
  }
 });
 test('ultimate charge keeps its full fan visible while its inner arc advances, then clears on interruption',()=>{
@@ -181,10 +181,10 @@ test('ultimate charge keeps its full fan visible while its inner arc advances, t
  g.status(p,'stun',1,1,p);M.tick(g,p);drawMaximScene({save(){assert.fail('cancelled charge must not render');}},{worldToScreen:p=>p},g);
 });
 
-test('dash basics never create an automatic full-range attack field, including empty swings and hits',()=>{
+test('auxiliary dashes never create an automatic full-range attack field, including empty swings and hits',()=>{
  const camera={width:1920,height:1200,worldToScreen:p=>({x:p.x*20,y:p.y*20})};
  for(const withTarget of [false,true]){
-  const{g,p}=arena(),v=new SkillVFX(),t=withTarget?target(g,42):null;v.sync(g,camera);g.attack(p,{x:44.5,y:20});v.sync(g,camera);
+  const{g,p}=arena(),v=new SkillVFX(),t=withTarget?target(g,42):null;v.sync(g,camera);g.cast(p,'a',{x:44.5,y:20});v.sync(g,camera);
   let contact=false;for(let i=0;i<30;i++){g.step(.01);v.sync(g,camera);contact ||= v.emitters.some(e=>e.body);assert.ok(v.emitters.every(e=>!e.shape),JSON.stringify(v.emitters.map(e=>e.shape)));}
   if(t){assert.ok(t.hp<100000);assert.ok(contact,'real contact still shows hit effects');}
  }

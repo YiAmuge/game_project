@@ -1,3 +1,4 @@
+import * as Aux from './auxiliary.js';
 import * as Buffet from './buffet.js';
 import * as Denis from './denis.js';
 import * as Nikolai from './nikolai.js';
@@ -114,7 +115,7 @@ export class Game {
     const c=CHAMPIONS[key];
     const e=this.entity({kind:'champion',key,team,index,matchMode:this.training?'training':this.matchMode,position,lane:POSITIONS[position].lane,player:team===0&&index===0,
       x:FOUNTAINS[team].x,y:FOUNTAINS[team].y+(index-1.5)*.85,radius:.48,maxHp:championBaseHealth(key),name:c.name,
-      level:1,xp:0,gold:250,kills:0,deaths:0,assists:0,streak:0,ammo:c.ammo,reloadProgress:0,qCd:0,rCd:0,
+      level:1,xp:0,gold:250,kills:0,deaths:0,assists:0,streak:0,ammo:c.ammo,reloadProgress:0,qCd:0,aCd:0,rCd:0,
       range:c.range,armor:RULES.armor[c.armor],augments:[],supporters:{},upgrades:{power:0,health:0,speed:0,haste:0,reload:0},marks:0,basicHits:{},buffs:{},
       supportStacks:0,supportReady:0,supportUntil:0,passiveReady:0,sniperReady:0,path:[],pathAt:0,
       respawnAt:0,retreat:false,contributors:{},totalDamage:0,state:{},buffHistory:{},visuals:{},lastAttackAt:-99,lastDamageAt:-99,
@@ -130,7 +131,7 @@ export class Game {
   champions(team) { return this.units.filter(u=>u.kind==='champion'&&(team===undefined||u.team===team)); }
   towers(team) { return this.units.filter(u=>u.kind==='tower'&&u.team===team&&u.alive); }
   locked(e) { return e.kind==='core'&&this.towers(e.team).length===2; }
-  hostile(a,b) { return a.team!==b.team&&b.alive&&b.kind!=='summon'&&!this.hidden(b); }
+  hostile(a,b) { return a.team!==b.team&&b.alive&&b.kind!=='summon'&&!(b.state?.warpUntil>this.time)&&!this.hidden(b); }
   hidden(e) { return introHidden(this,e)||Infiltration.absent(e)||e.untargetableUntil>this.time; }
   bushAt(e) {return (this.training?Training.bushes(this):BUSHES).find(b=>regionContains(b,e));}
   visibleTo(team,e) {
@@ -138,7 +139,7 @@ export class Game {
     if(this.towers(team).some(t=>distance(t,e)<=t.range)||this.units.some(t=>t.alive&&t.kind==='bait'&&t.team===team&&distance(t,e)<=8))return true;
     if(this.champions(team).some(a=>a.alive&&(a.key==='honglu'&&a.state.insightUntil>this.time&&distance(a,e)<=8.5||a.key==='gahwan'&&(e.state?.gaze?.[a.id]?.n>0&&e.state.gaze[a.id].until>this.time||e.state?.contempt?.[a.id]>this.time))))return true;
     const bush=this.bushAt(e);
-    if(!bush||e.revealedUntil>this.time||this.time-e.lastCombat<=1.25)return true;
+    if(!bush||e.exposedUntil>this.time||e.revealedUntil>this.time||this.time-e.lastCombat<=1.25)return true;
     return this.champions(team).some(a=>a.alive&&!this.hidden(a)&&(distance(a,e)<=2.5||this.bushAt(a)?.id===bush.id));
   }
   stat(e,key) { if(Buffet.storm(this,e)&&Buffet.CONTROL_KEYS.has(key))return 0;if(Yan.barraging(this,e)&&['stun','root','silence','slow','disarm','taunt','captured','netCapture'].includes(key))return 0;const s=e.status[key];return s?.until>this.time?s.amount*(s.decayAt!==undefined?Math.max(0,(s.until-this.time)/(s.until-s.decayAt)):1):0; }
@@ -160,9 +161,9 @@ export class Game {
   startMotion(e,d,len,{speed=RULES.dashSpeed,maxSpeed=RULES.dashSpeed,kind='dash',onStep,onComplete,onCollision,ignoreWalls=false,minDuration=0,follow=null,stopDistance=0,arcHeight=1.1,phaseEnemies=false,phaseNonChampions=false,phaseCreeps=false,source,actionTag,forcedMaxSpeed=RULES.knockSpeed}={}){
     if(!e.alive||['boss','sewingKing'].includes(e.camp)||!['champion','minion','neutral','trooper'].includes(e.kind)||e.returning)return false;
     const forced=kind==='knock';
-    if(forced&&(Buffet.storm(this,e)||GuboUltimate.guarded(this,e)||e.invulnerableUntil>this.time||e.ccImmuneUntil>this.time||this.debuffImmune(e)||e.state?.donCharge||Yan.barraging(this,e)))return false;
+    if(forced&&(e.state?.warpUntil>this.time||Buffet.storm(this,e)||GuboUltimate.guarded(this,e)||e.invulnerableUntil>this.time||e.ccImmuneUntil>this.time||this.debuffImmune(e)||e.state?.donCharge||Yan.barraging(this,e)))return false;
     if(forced&&Augments.interceptCC(this,e,'knock',1,len/Math.max(1,speed)))return false;
-    if(forced&&Ppui.interceptControl(this,e,'knock',source||this.actionSource))return false;
+
     if(forced&&e.state?.kromerHeldBy){const owner=this.units.find(a=>a.id===e.state.kromerHeldBy);if(owner)Kromer.release(this,owner);}
     if(!forced&&(this.stat(e,'root')||this.stat(e,'stun')||this.stat(e,'captured')||e.motion))return false;
     if(forced&&e.state?.swordHeldBy){const owner=this.units.find(a=>a.id===e.state.swordHeldBy);if(owner)V12.releaseGrab(this,owner);}
@@ -183,7 +184,7 @@ export class Game {
       const from={x:e.x,y:e.y},next={x:e.x+m.dx*length/n,y:e.y+m.dy*length/n};
       if(!withinTrap(this,e,next)||!m.ignoreWalls&&!canOccupy(this,e,next,{phaseEnemies:m.phaseEnemies})){collided=true;const obstacle=this.units.find(t=>solid(this,e,t,{phaseEnemies:m.phaseEnemies})&&distance(next,t)<e.radius+t.radius+.006);collision={kind:!withinTrap(this,e,next)?'confinement':!m.ignoreWalls&&this.blocked(next.x,next.y,e.radius)?'terrain':['tower','core'].includes(obstacle?.kind)?'structure':'unit',obstacle,point:next};break;}
       e.x=clamp(next.x,this.bounds.x+e.radius,this.bounds.x+this.bounds.w-e.radius);e.y=clamp(next.y,this.bounds.y+e.radius,this.bounds.y+this.bounds.h-e.radius);m.remaining-=length/n;
-      shiftCarried(this,e,from,e);m.onStep?.(from,{x:e.x,y:e.y});
+      if(!m.forced)Aux.onMove(this,e,from);shiftCarried(this,e,from,e);m.onStep?.(from,{x:e.x,y:e.y});
       if(canOccupy(this,e,e,{phaseEnemies:false,phaseNonChampions:false}))m.lastClear={x:e.x,y:e.y};
     }
     if(!e.alive||e.motion!==m)return;
@@ -195,10 +196,10 @@ export class Game {
     return {x:e.x,y:e.y};
   }
   recall(e,{mode='auto'}={}){
-    if(Bough.storm(this,e)||Maxim.rushing(e))return false;
+    if(e.state.warpUntil>this.time||e.state.paintUntil>this.time||Bough.storm(this,e)||Maxim.rushing(e))return false;
     if(e.state.kromerGrab)return false;
     if(e.recall||Infiltration.absent(e)){this.cancelRecall(e);return true;}
-    if(e.kind!=='champion'||!e.alive||e.state.posthumous||e.motion||this.hidden(e)||this.stat(e,'stun')||e.channelUntil>this.time||this.winner!==null)return false;
+    if(e.state?.warpUntil>this.time||e.kind!=='champion'||!e.alive||e.state.posthumous||e.motion||this.hidden(e)||this.stat(e,'stun')||e.channelUntil>this.time||this.winner!==null)return false;
     if(mode==='buffet')return Buffet.begin(this,e);
     if(mode==='infiltration'||mode==='auto'&&Infiltration.replacesRecall(this,e)&&(e.state.infiltrationReady||0)<=this.time)return Infiltration.begin(this,e);
     if(e.state.chargeAt!==undefined){delete e.state.chargeAt;delete e.status.slow;}
@@ -236,22 +237,22 @@ export class Game {
   combatPower(e){if(e.lcaTrooper)return e.snapshot.power*(1+Jamila.squadBonus(this,e))*(1-this.powerWeak(e));return CHAMPIONS[e.key].power*this.powerScale(e)*(1-this.powerWeak(e));}
   powerScale(e){if(e.lcaTrooper)return e.snapshot.damagePower/(RULES.power[1]*.9)*(1+Jamila.squadBonus(this,e));return e.key==='dongrang'||Effects.convertsPower(e)?1:e.key==='moses'?1+Moses.rawBonus(this,e)*.5:this.unconvertedPowerScale(e);}
   unconvertedPowerScale(e){return this.rawPowerScale(e);}
-  rawPowerScale(e){return (CHAMPIONS[e.key].powerMultiplier??1)*(1+CHAMPIONS[e.key].growth.power*(e.level-1))*(1+upgradeRate(e,'power'))*(e.key==='rodya'?1+this.haste(e)*(Bough.active(e)?1:1/3):1)*(1+Augments.powerRate(this,e))*(1+Nikolai.powerBonus(this,e))*(1+Augments.resentment(e))*(this.buff(e,'bossBuff')?1.15:1)*(1+this.buffValue(e,'amplify',CampBuffs.CAMP_BUFFS.power))*(e.key==='queequeg'?1+.04*(V08.endurance(e)):1)*(Sora.ego(this,e)?Effects.roundStat(e,1+Sora.SORA.egoPower):1)*(1+Jamila.squadBonus(this,e))*(Yan.distorted(this,e)?.9:1)*(e.key==='nosferatu'?1+Nosferatu.powerBonus(this,e):1)*(1+Ezra.ammoBonus(e))*(1+rivalBonus(e,'power'))*(this.buff(e,'faustUlt')?1+.1*(e.ultStacks||0):1);}
+  rawPowerScale(e){return (CHAMPIONS[e.key].powerMultiplier??1)*(1+CHAMPIONS[e.key].growth.power*(e.level-1))*(1+upgradeRate(e,'power'))*(e.key==='rodya'?1+this.haste(e)*(Bough.active(e)?1:1/3):1)*(1+Augments.powerRate(this,e))*(1+Nikolai.powerBonus(this,e))*(e.state?.heatUntil>this.time?1.1:1)*(1+Augments.resentment(e))*(this.buff(e,'bossBuff')?1.15:1)*(1+this.buffValue(e,'amplify',CampBuffs.CAMP_BUFFS.power))*(e.key==='queequeg'?1+.04*(V08.endurance(e)):1)*(Sora.ego(this,e)?Effects.roundStat(e,1+Sora.SORA.egoPower):1)*(1+Jamila.squadBonus(this,e))*(Yan.distorted(this,e)?.9:1)*(e.key==='nosferatu'?1+Nosferatu.powerBonus(this,e):1)*(1+Ezra.ammoBonus(e))*(1+rivalBonus(e,'power'))*(this.buff(e,'faustUlt')?1+.1*(e.ultStacks||0):1);}
   allyExecuteThreshold(e){return this.buff(e,'guboReload')?RULES.allyExecuteBuffThreshold:RULES.allyExecuteThreshold;}
   canGuboHitAlly(source,target){return source.key==='gubo'&&target!==source&&target.team===source.team&&target.kind==='champion'&&target.alive&&!this.hidden(target)&&target.hp>0&&target.hp<=target.maxHp*this.allyExecuteThreshold(source)+1e-8;}
   powerWeak(e){return Math.max(this.stat(e,'weak'),this.stat(e,'yanLock'),Math.max(0,...Object.values(e.state?.ishmaelWeak||{}).filter(v=>v.until>this.time).map(v=>v.stacks))*.02);}
   desireEfficiency(e,stat='health'){if(e.key!=='dongrang')return 1;const extra=Math.max(0,this.unconvertedPowerScale(e)*(1+this.buffValue(e,'power',.12))*(this.buff(e,'marks')?1.12:1)-1);return 1+extra*(stat==='armor'?.1:.3);}
   syncDesire(e){if(e.key!=='dongrang'&&!Effects.convertsPower(e)||e.kind!=='champion')return;const ratio=e.maxHp>0?e.hp/e.maxHp:1,next=this.maxHp(e);e.maxHp=next;if(e.alive)e.hp=Math.min(next,Math.max(0,ratio*next));}
-  armor(e){const armor=(e.armor||0)+(e.key==='rudolph'?(e.rudolphReturns||0):0)+(e.state?.gahwanR?GAHWAN.chargeArmor:0)+(Ezra.ultimate(this,e)?Ezra.EZRA.rArmor:0)+(e.kind==='champion'&&e.key==='queequeg'?12*(V08.endurance(e)):0)+this.buffValue(e,'tetherArmor',30)+(e.key==='dongbaek'&&e.qCd>0?10:0);return ((100+armor)*(1+Augments.resentment(e)+Augments.armorRate(this,e))*(1+this.buffValue(e,'chainArmor',.1))*(1+this.buffValue(e,'tetherGuard',.1))*(AhabEgo.ordersActive(e)&&e.state.order==='guard'?1.12:1)*(Yan.distorted(this,e)?1.12:1)*(this.buff(e,'faustUlt')?1+.1*(e.ultStacks||0):1)*(this.buff(e,'queegAttack')?1.07:1)*(e.state?.donCharge?1.5:1)*(e.key==='heathcliff'&&e.state.chargeAt!==undefined?1+HEATH.chargeArmor:1)*(this.buff(e,'heathUlt')?1+HEATH.ultimateArmor:1)*(1+this.buffValue(e,'hongluCare',.07))-100)*this.desireEfficiency(e,'armor')*(e.key==='yan'&&e.state.yanCharge?1+Yan.YAN.chargeArmor:1)*(Sora.ego(this,e)?Effects.roundStat(e,Sora.SORA.egoArmor):1)*(1+Ezra.ammoBonus(e))*(1-this.stat(e,'armorWeak'))*(1+Mei.armorRate(this,e))*Effects.armorMultiplier(e);}
-  rewindCooldowns(e,seconds){if(Number.isFinite(e.denisReady))e.denisReady=Math.max(this.time,e.denisReady+seconds);for(const stock of Object.values(e.state.boughStocks||{}))if(Number.isFinite(stock.ready))stock.ready=Math.max(this.time,stock.ready+seconds);e.qCd=Math.max(0,e.qCd+seconds);e.rCd=Math.max(0,e.rCd+seconds);for(const key of ['denisStockReady','meiRReady','yiReady','knifeReady','treeReady','egoQReady','ppuiReady','mosesReady'])if(Number.isFinite(e.state[key]))e.state[key]=Math.max(this.time,e.state[key]+seconds);if(['nelly','dongrang'].includes(e.key))e.state.qDelayUntil=Math.max(this.time,e.state.qDelayUntil||0)+seconds;}
+  armor(e){const armor=(e.armor||0)+(e.key==='rudolph'?(e.rudolphReturns||0):0)+(e.state?.gahwanR?GAHWAN.chargeArmor:0)+(Ezra.ultimate(this,e)?Ezra.EZRA.rArmor:0)+(e.kind==='champion'&&e.key==='queequeg'?12*(V08.endurance(e)):0)+this.buffValue(e,'tetherArmor',30)+(e.key==='dongbaek'&&e.aCd>0?10:0);return ((100+armor)*(1+Augments.resentment(e)+Augments.armorRate(this,e))*(1+this.buffValue(e,'chainArmor',.1))*(1+this.buffValue(e,'tetherGuard',.1))*(AhabEgo.ordersActive(e)&&e.state.order==='guard'?1.12:1)*(Yan.distorted(this,e)?1.12:1)*(this.buff(e,'faustUlt')?1+.1*(e.ultStacks||0):1)*(this.buff(e,'queegAttack')?1.07:1)*(e.state?.donCharge?1.5:1)*(e.key==='heathcliff'&&e.state.chargeAt!==undefined?1+HEATH.chargeArmor:1)*(this.buff(e,'heathUlt')?1+HEATH.ultimateArmor:1)*(1+this.buffValue(e,'hongluCare',.07))-100)*this.desireEfficiency(e,'armor')*(e.key==='yan'&&e.state.yanCharge?1+Yan.YAN.chargeArmor:1)*(Sora.ego(this,e)?Effects.roundStat(e,Sora.SORA.egoArmor):1)*(1+Ezra.ammoBonus(e))*(1-this.stat(e,'armorWeak'))*(1+Mei.armorRate(this,e))*(e.state?.heatUntil>this.time?1.1:1)*Effects.armorMultiplier(e);}
+  rewindCooldowns(e,seconds){e.aCd=Math.max(0,(e.aCd||0)+seconds);if(Number.isFinite(e.state.reserve?.ready))e.state.reserve.ready=Math.max(this.time,e.state.reserve.ready+seconds);for(const stock of Object.values(e.state.boughStocks||{}))if(Number.isFinite(stock.ready))stock.ready=Math.max(this.time,stock.ready+seconds);e.qCd=Math.max(0,e.qCd+seconds);e.rCd=Math.max(0,e.rCd+seconds);for(const key of ['denisStockReady','meiRReady','yiReady','knifeReady','treeReady','egoQReady','ppuiReady','mosesReady'])if(Number.isFinite(e.state[key]))e.state[key]=Math.max(this.time,e.state[key]+seconds);if(['nelly','dongrang'].includes(e.key))e.state.qDelayUntil=Math.max(this.time,e.state.qDelayUntil||0)+seconds;}
   attackStyle(e){if(Buffet.active(e))return 'whip';if(Sora.ego(this,e))return 'sweep';return e.key==='ezra'?Ezra.weapon(this,e).style:CHAMPIONS[e.key]?.attackStyle;}
   passiveCooldown(e){if(Buffet.active(e))return Math.max(0,(e.buffetRescueReady||0)-this.time);
-    const ready={denis:e.denisReady,maxim:e.state.rhinoReady,ppui:e.passiveReady,yi:e.passiveReady,kim:e.passiveReady,ishmael:e.passiveReady,gregor:e.state.mutateReady,sora:e.state.orderAt,don:e.state.villainAt,rudolph:e.state.exhaustedUntil,dongbaek:Number.isFinite(e.state.petalReady)?e.state.petalReady:0,ryoshu:e.lastCombat+2}[e.key]||0;
+    const ready={maxim:e.state.rhinoReady,kim:e.passiveReady,ishmael:e.passiveReady,gregor:e.state.mutateReady,sora:e.state.orderAt,don:e.state.villainAt,rudolph:e.state.exhaustedUntil,dongbaek:Number.isFinite(e.state.petalReady)?e.state.petalReady:0,ryoshu:e.lastCombat+2}[e.key]||0;
     return Math.max(0,ready-this.time);
   }
-  cooldown(e,slot){if(Buffet.active(e))return (slot==='q'?12:50)*(Augments.has(e,'cooldown15')?.85:1)*Augments.cooldownFactor(e)/(1+this.haste(e));if(AhabEgo.active(e)&&slot==='q')return 0;if(e.key==='yan'&&slot==='q'&&Yan.distorted(this,e))return 5*(Augments.has(e,'cooldown15')?.85:1)*Augments.cooldownFactor(e)/(1+this.haste(e));return (e.key==='sora'&&slot==='q'&&Sora.ego(this,e)?Sora.SORA.egoQCooldown+(Effects.permanentSora(e)?4:0):Bough.cooldown(e,slot,CHAMPIONS[e.key][slot]))*(Augments.has(e,'cooldown15')?.85:1)*Augments.cooldownFactor(e)/(1+this.haste(e))*(1-rivalBonus(e,'cooldown'));}
-  attackInterval(e){if(Buffet.active(e))return Buffet.storm(this,e)?.5:.7;if(e.key==='denis')return 1;if(e.key==='nikolai')return Nikolai.empowered(this,e)?.5:.9;if(Effects.soleil(e))return 1;if(e.key==='maxim')return MAXIM.interval;if(e.key==='mei')return MEI.interval;if(AhabEgo.active(e))return .2;if(e.key==='moses')return Moses.MOSES.interval;if(Nosferatu.bloodfiend(this,e))return combatSeconds(Nosferatu.NOSFERATU.rAttackEvery);const c=CHAMPIONS[e.key];return combatSeconds(c.attackTime*(c.attackTime<=RULES.fastAttackThreshold?1:RULES.attackIntervalMultiplier));}
-  reloadPaused(e){if(e.key==='denis'&&(e.state.denisCharge||e.state.denisBurst))return true;if(Effects.soleil(e))return Boolean(e.state.soleilCharge);if(Ppui.stormActive(this,e)||e.key==='dongbaek'&&this.stat(e,'disarm'))return true;if(e.key==='dongbaek'&&e.state.usedPetal&&e.attackCd>0)return false;if(Sora.ego(this,e)||e.key==='alisa'&&this.buff(e,'alisaReload'))return false;if(e.key==='sinclair'&&this.buff(e,'marks')||e.key==='myo'&&this.buff(e,'rabbitFrenzy'))return false;return e.attackCd>1e-8||Boolean(e.state.donCharge)||e.player&&this.input.fire&&(e.ammo>=1||e.key==='dongbaek'&&(e.state.petals??3)>0)&&!this.stat(e,'stun')&&!this.stat(e,'disarm')&&!e.motion;}
+  cooldown(e,slot){if(slot==='a'){const base=e.buffet?11:e.goldenBough&&e.key==='yi'?10:e.goldenBough&&e.key==='gahwan'?8:CHAMPIONS[e.key].a;return base*(Augments.has(e,'cooldown15')?.85:1)*Augments.cooldownFactor(e)/(1+this.haste(e))*(1-rivalBonus(e,'cooldown'));}if(Buffet.active(e))return (slot==='q'?12:50)*(Augments.has(e,'cooldown15')?.85:1)*Augments.cooldownFactor(e)/(1+this.haste(e));if(AhabEgo.active(e)&&slot==='q')return 0;if(e.key==='yan'&&slot==='q'&&Yan.distorted(this,e))return 5*(Augments.has(e,'cooldown15')?.85:1)*Augments.cooldownFactor(e)/(1+this.haste(e));return (e.key==='sora'&&slot==='q'&&Sora.ego(this,e)?Sora.SORA.egoQCooldown+(Effects.permanentSora(e)?4:0):Bough.cooldown(e,slot,CHAMPIONS[e.key][slot]))*(Augments.has(e,'cooldown15')?.85:1)*Augments.cooldownFactor(e)/(1+this.haste(e))*(1-rivalBonus(e,'cooldown'));}
+  attackInterval(e){if(this.buff(e,'salju'))return .5;if(Buffet.active(e))return Buffet.storm(this,e)?.5:.7;if(e.key==='denis')return 1;if(e.key==='nikolai')return Nikolai.empowered(this,e)?.5:.9;if(Effects.soleil(e))return 1;if(e.key==='maxim')return MAXIM.interval;if(e.key==='mei')return MEI.interval;if(AhabEgo.active(e))return .2;if(e.key==='moses')return Moses.MOSES.interval;if(Nosferatu.bloodfiend(this,e))return combatSeconds(Nosferatu.NOSFERATU.rAttackEvery);const c=CHAMPIONS[e.key];return combatSeconds(c.attackTime*(c.attackTime<=RULES.fastAttackThreshold?1:RULES.attackIntervalMultiplier));}
+  reloadPaused(e){if(e.key==='denis'&&(e.state.denisBurst))return true;if(Effects.soleil(e))return Boolean(e.state.soleilCharge);if(Ppui.stormActive(this,e)||e.key==='dongbaek'&&this.stat(e,'disarm'))return true;if(e.key==='dongbaek'&&e.state.usedPetal&&e.attackCd>0)return false;if(Sora.ego(this,e)||e.key==='alisa'&&this.buff(e,'alisaReload'))return false;if(e.key==='sinclair'&&this.buff(e,'marks')||e.key==='myo'&&this.buff(e,'rabbitFrenzy'))return false;return e.attackCd>1e-8||Boolean(e.state.donCharge)||e.player&&this.input.fire&&(e.ammo>=1||e.key==='dongbaek'&&(e.state.petals??3)>0)&&!this.stat(e,'stun')&&!this.stat(e,'disarm')&&!e.motion;}
   ammoCap(e){return Skills.ammoCap(this,e);}
   attackRange(e){if(Buffet.active(e))return (Buffet.storm(this,e)?8:6.5)+Augments.rangeBonus(e);if(Nikolai.empowered(this,e))return 2.5+Augments.rangeBonus(e);if(Effects.soleil(e))return e.state.soleilGarde||e.state.soleilCharge&&this.time-e.state.soleilCharge.at>=1.5?6:3;if(AhabEgo.active(e))return 9;if(e.key==='moses')return Moses.breath(this,e).range;if(e.key==='ezra')return Ezra.weapon(this,e).range+Augments.rangeBonus(e);if(e.key==='hohenheim')return Hohenheim.attackRange(this,e);return ((Sora.ego(this,e)?Sora.SORA.egoRadius:e.range)+(e.key==='yi'&&this.buff(e,'ogamdo')?1:0))*(e.key==='gregor'&&this.buff(e,'mutant')?1.3:1)+Augments.rangeBonus(e)+Bough.fistBonus(this,e);}
   bonusStats(e){
@@ -264,7 +265,7 @@ export class Game {
   bonusHealth(e){return Math.max(0,this.maxHp(e)-this.baseHealth(e));}
   bonusHealthPercent(e){return Math.max(0,(this.maxHp(e)/(this.baseHealth(e))-1)*100);}
   nosHealthAugments(e){return Augments.healthRate(e);}
-  maxHp(e) { if(e.key==='nosferatu'&&!e.bloodBat)return championBaseHealth(e.key)*Infestation.factor(this,e);if(e.lcaTrooper)return e.snapshot.maxHp;if(e.trainingDummy)return e.trainingDummy.hp*Infestation.factor(this,e);return this.baseHealth(e)*(1+CHAMPIONS[e.key].growth.health*(e.level-1))*(1+upgradeRate(e,'health'))*(this.buff(e,'mutant')?1.15:1)*(1+Augments.healthRate(e)+Bough.voyage(e)*.05)*this.desireEfficiency(e)*(Sora.ego(this,e)?Effects.roundStat(e,.8):1)*(Yan.distorted(this,e)?1.12:1)*Infestation.factor(this,e)+(Effects.convertsPower(e)?championBaseHealth(e.key)*Math.max(0,this.rawPowerScale(e)*(1+this.buffValue(e,'power',.12))*(this.buff(e,'marks')?1.12:1)-1)*Infestation.factor(this,e):0); }
+  maxHp(e) { if(e.key==='nosferatu'&&!e.bloodBat)return championBaseHealth(e.key)*Infestation.factor(this,e);if(e.lcaTrooper)return e.snapshot.maxHp;if(e.trainingDummy)return e.trainingDummy.hp*Infestation.factor(this,e);return this.baseHealth(e)*(1+CHAMPIONS[e.key].growth.health*(e.level-1))*(1+upgradeRate(e,'health'))*(this.buff(e,'mutant')?1.15:1+.03*(e.state?.mutations||0))*(1+Augments.healthRate(e)+Bough.voyage(e)*.05)*this.desireEfficiency(e)*(Sora.ego(this,e)?Effects.roundStat(e,.8):1)*(Yan.distorted(this,e)?1.12:1)*Infestation.factor(this,e)+(Effects.convertsPower(e)?championBaseHealth(e.key)*Math.max(0,this.rawPowerScale(e)*(1+this.buffValue(e,'power',.12))*(this.buff(e,'marks')?1.12:1)-1)*Infestation.factor(this,e):0); }
   speed(e) {
     if(e.state?.ishmaelCast)return 0;
     if(e.lcaTrooper)return e.snapshot.speed*(1+Jamila.squadBonus(this,e))*(1-Math.min(.5,Math.max(this.stat(e,'slow'),this.stat(e,'yanLock'))));
@@ -291,12 +292,12 @@ export class Game {
     if(Augments.has(e,'blackOrb'))mult+=.1;mult+=this.buffValue(e,'ampuleStride',.3);
 
     mult+=this.buffValue(e,'resolve',.25)+this.buffValue(e,'infiltrationStride',.1);
-    mult+=Nikolai.speedBonus(this,e);mult+=this.buffValue(e,'marks',.15)+(Bough.storm(this,e)?.2:0);
+    mult+=Nikolai.speedBonus(this,e)+this.buffValue(e,'salju',.2)+this.buffValue(e,'passion',.3)+this.buffValue(e,'neutralize',e.state?.neutralSpeed||0);mult+=this.buffValue(e,'marks',.15)+(Bough.storm(this,e)?.2:0);
     mult+=this.buffValue(e,'ishmaelShield',.2)+this.buffValue(e,'hongluCare',.07);
     mult+=this.buffValue(e,'heathUlt',.35)+this.buffValue(e,'ishmaelSurvive',.25);
     mult+=this.buffValue(e,'executedHaste',.4);
     mult+=this.buffValue(e,'alisaHaste',.3);
-    if(this.buff(e,'coinSpeed'))mult+=(e.state.coinTails||0)*.4/base;
+
     if(e.key==='ryoshu'&&this.time-e.lastCombat>=2)mult+=.1;
     if(e.buffs.ogamdo>this.time) mult+=this.buffValue(e,'ogamdo',.25)*(e.buffs.ogamdo-this.time)/4;
     const queenSlow=Queen.slow(this,e);mult*=1-Math.max(queenSlow,Math.min(.5,Math.max(this.stat(e,'slow'),this.stat(e,'yanLock'))));
@@ -305,9 +306,9 @@ export class Game {
   }
   reloadRate(e){if(Buffet.active(e))return Buffet.storm(this,e)?0:this.reloadPaused(e)?.3:1;if(Nikolai.empowered(this,e)&&this.reloadPaused(e))return .3;if(e.key==='mei'&&e.state.meiCombo)return 0;if(AhabEgo.active(e))return 0;return (this.reloadPaused(e)?Math.max(0,Augments.has(e,'reloadStacks')&&e.state.augReloadStacks>=5?.15:0):1)*(e.key==='dongbaek'&&e.state.usedPetal&&e.attackCd>0?.5:1);}
   discipline(e){return this.shield(e)>0&&e.shields.some(s=>s.value>0&&s.until>this.time&&s.source.startsWith('sword-'));}
-  haste(e) { return Math.max(0,upgradeRate(e,'haste')+(Bough.active(e)?.05:0)+Effects.nellyRate(this,e)+Bough.voyage(e)*.025+(Augments.has(e,'carrier')?.03:0)+this.extraRate(e)+(this.discipline(e)?.12:0)+this.buffValue(e,'augBattleHaste',.25)+(Augments.has(e,'forceBattery')?.1:0)-this.stat(e,'hasteWeak')); }
-  extraRate(e){return (e.key==='ryoshu'&&this.time-e.lastCombat>=2?.2:0)+this.buffValue(e,'ishmaelSurvive',.2)+(this.buff(e,'coins')?(e.state.coinHeads||0)*.08:0)+this.buffValue(e,'mosesWhite',.2)+Moses.passiveRate(this,e);}
-  reloadMultiplier(e){if(e.lcaTrooper)return Math.max(.2,e.snapshot.reload-this.stat(e,'reloadWeak'));return Math.max(.2,1+this.buffValue(e,'denisReload',.5)+upgradeRate(e,'reload')+(Nikolai.empowered(this,e)?.7:0)+Effects.nellyRate(this,e)+Effects.links(this,e)*.15+Augments.resentment(e)+Augments.reloadRate(this,e)+(Augments.has(e,'blackOrb')?.1:0)+(Sora.ego(this,e)?Effects.soraValue(e,Sora.SORA.egoReload):0)+(e.key==='ahab'?.15:0)+this.buffValue(e,'queequegUlt',.4)+this.buffValue(e,'explore',.2)+this.buffValue(e,'marks',.2)+this.buffValue(e,'guboReload',.35)+this.extraRate(e)+(this.discipline(e)?.12:0)+(this.buff(e,'rabbitHunt')?(e.state.rabbitStacks||0)*.2:0)+this.buffValue(e,'rabbitFrenzy',.6)+this.buffValue(e,'alisaReload',.3)+(e.key==='dongbaek'&&e.qCd<=0?.2:0)+this.buffValue(e,'flowerReload',.4)+this.buffValue(e,'outisReload',.3)+(Augments.has(e,'reloadStacks')?(e.state.augReloadStacks||0)*.05:0)+(e.key==='ahab'&&this.buff(e,'ahabCover')?(e.state.coverStacks||0)*.2:0)-this.stat(e,'reloadWeak'));}
+  haste(e) { return Math.max(0,upgradeRate(e,'haste')+this.buffValue(e,'sentence',.15)+(Bough.active(e)?.05:0)+Effects.nellyRate(this,e)+Bough.voyage(e)*.025+(Augments.has(e,'carrier')?.03:0)+this.extraRate(e)+(this.discipline(e)?.12:0)+this.buffValue(e,'augBattleHaste',.25)+(Augments.has(e,'forceBattery')?.1:0)-this.stat(e,'hasteWeak')); }
+  extraRate(e){return (e.key==='ryoshu'&&this.time-e.lastCombat>=2?.2:0)+this.buffValue(e,'ishmaelSurvive',.2)+(this.buff(e,'coins')?(e.state.coinHeads||0)*(e.state.jackpot?.16:.08):0)+this.buffValue(e,'mosesWhite',.2)+Moses.passiveRate(this,e);}
+  reloadMultiplier(e){if(e.lcaTrooper)return Math.max(.2,e.snapshot.reload-this.stat(e,'reloadWeak'));return Math.max(.2,1+this.buffValue(e,'denisReload',.5)+upgradeRate(e,'reload')+(Nikolai.empowered(this,e)?.7:0)+Effects.nellyRate(this,e)+Effects.links(this,e)*.15+Augments.resentment(e)+Augments.reloadRate(this,e)+(Augments.has(e,'blackOrb')?.1:0)+(Sora.ego(this,e)?Effects.soraValue(e,Sora.SORA.egoReload):0)+(e.key==='ahab'?.15:0)+this.buffValue(e,'queequegUlt',.4)+this.buffValue(e,'explore',.2)+this.buffValue(e,'sentence',.2)+this.buffValue(e,'marks',.2)+this.buffValue(e,'guboReload',.35)+this.extraRate(e)+(this.discipline(e)?.12:0)+(this.buff(e,'rabbitHunt')?(e.state.rabbitStacks||0)*.2:0)+this.buffValue(e,'rabbitFrenzy',.6)+this.buffValue(e,'alisaReload',.3)+(e.key==='dongbaek'&&e.aCd<=0?.2:0)+this.buffValue(e,'flowerReload',.4)+this.buffValue(e,'outisReload',.3)+(Augments.has(e,'reloadStacks')?(e.state.augReloadStacks||0)*.05:0)+(e.key==='ahab'&&this.buff(e,'ahabCover')?(e.state.coverStacks||0)*.2:0)-this.stat(e,'reloadWeak'));}
   reloadInterval(e){if(Buffet.active(e))return .6/this.reloadMultiplier(e);if(e.key==='denis')return 1.2/this.reloadMultiplier(e);if(e.key==='nikolai')return 1/this.reloadMultiplier(e);if(Effects.soleil(e))return 1/this.reloadMultiplier(e);if(e.key==='maxim')return combatSeconds(MAXIM.reload/this.reloadMultiplier(e));if(e.key==='mei')return .75/this.reloadMultiplier(e);if(e.key==='moses')return combatSeconds(.8/this.reloadMultiplier(e));if(e.key==='ezra')return Ezra.reloadDuration(this,e);return e.key==='jamila'?Jamila.reloadDuration(this,e):combatSeconds(RULES.reload[Skills.reloadGrade(e)]/(RULES.reloadEfficiency*this.reloadMultiplier(e)));}
   changeAmmo(e,amount,{external=true}={}){if(!Number.isFinite(e.ammo)||external&&(e.key==='ezra'||Effects.soleil(e)||AhabEgo.active(e)))return 0;if(external&&Effects.empowered(e,'myo'))e.state.myoTacticalAmmo=Math.max(0,Math.min(this.ammoCap(e),(e.state.myoTacticalAmmo??this.ammoCap(e))+amount));const old=e.ammo;e.ammo=Math.max(0,Math.min(this.ammoCap(e),e.ammo+amount));return e.ammo-old;}
   support() {}
@@ -327,10 +328,10 @@ export class Game {
   status(e,key,amount,seconds,source) {
     if(Buffet.storm(this,e)&&Buffet.CONTROL_KEYS.has(key))return;
     source??=this.actionSource;
-    if(!e.alive||Infiltration.absent(e)||this.training&&e===this.player&&this.practice.invincible||e.returning||this.debuffImmune(e)||e.ccImmuneUntil>this.time||e.invulnerableUntil>this.time||GuboUltimate.guarded(this,e))return;
+    if(e.state?.warpUntil>this.time||!e.alive||Infiltration.absent(e)||this.training&&e===this.player&&this.practice.invincible||e.returning||this.debuffImmune(e)||e.ccImmuneUntil>this.time||e.invulnerableUntil>this.time||GuboUltimate.guarded(this,e))return;
     if(Yan.barraging(this,e)&&['stun','root','silence','slow','disarm','taunt','captured','netCapture'].includes(key))return;
-    if(amount>0&&seconds>0&&Ppui.interceptControl(this,e,key,source))return;
-    if(e.key==='meursault'&&['root','stun'].includes(key)){this.status(e,'silence',amount,seconds,source);this.status(e,'disarm',amount,seconds,source);return;}
+
+    if(e.key==='meursault'&&['root','stun'].includes(key)){this.status(e,'silence',amount,seconds,source);return;}
     if(Augments.interceptCC(this,e,key,amount,seconds))return;
     if(this.buff(e,'tetherResistance'))seconds*=1-Math.min(.2,(e.state.tetherResistance||0)*.05);
     if(e.status[key]?.until>this.time&&this.stat(e,key)>amount){return;}
@@ -350,7 +351,7 @@ export class Game {
   }
   deal(source,target,base,{fixed=false,proc=true,allowFriendly=false,damageKind=source.actionKind||'skill',nonLethal=false,transferred=false,campBonus=true,rawPower=false,armorPen=0,sound={},weaponIndex,augmentOrigin=null,fixedRatio=0}={}) {
     const alliedAllowed=allowFriendly&&this.canGuboHitAlly(source,target);
-    if(!target.alive||GuboUltimate.guarded(this,target)||target.state?.posthumous||target.returning||(source.team===target.team&&!alliedAllowed)||this.hidden(target)||this.training&&target===this.player&&this.practice.invincible||target.invulnerableUntil>this.time||this.locked(target)||this.winner!==null) return 0;
+    if(target.state?.warpUntil>this.time||!target.alive||GuboUltimate.guarded(this,target)||target.state?.posthumous||target.returning||(source.team===target.team&&!alliedAllowed)||this.hidden(target)||this.training&&target===this.player&&this.practice.invincible||target.invulnerableUntil>this.time||this.locked(target)||this.winner!==null) return 0;
     const pulsing=source.kind==='champion'&&this.buff(source,'amplify');
     let amount=base,bypass=0;
     if(!fixed) {
@@ -372,7 +373,7 @@ export class Game {
 
       }
     }
-    amount+=bypass;const convertedFraction=amount>0?bypass/amount:0;if(Bough.storm(this,target))amount*=.3;const exposure=target.status?.mosesExposure;if(exposure?.until>this.time&&exposure.team===source.team)amount*=1+exposure.amount;if(target.camp==='sewingKing'&&target.sewingGuardUntil>this.time)amount*=.7;amount*=Effects.finalMultiplier(this,source,target)*Nikolai.receivedMultiplier(this,source,target);
+    amount+=bypass;if(source.key==='yi'&&damageKind==='basic'&&proc)amount*=1+.04*(source.state.fragments||0);const convertedFraction=amount>0?bypass/amount:0;if(Bough.storm(this,target))amount*=.3;const exposure=target.status?.mosesExposure;if(exposure?.until>this.time&&exposure.team===source.team)amount*=1+exposure.amount;if(target.camp==='sewingKing'&&target.sewingGuardUntil>this.time)amount*=.7;amount*=Effects.finalMultiplier(this,source,target)*Nikolai.receivedMultiplier(this,source,target);
     if(campBonus&&['tower','core'].includes(target.kind)) {
       const nearby=this.units.filter(u=>u.alive&&u.team!==target.team&&u.team!==2&&['champion','minion'].includes(u.kind)&&distance(u,target)<=target.range);
       if(!nearby.length)return 0;
@@ -410,7 +411,7 @@ export class Game {
       for(const [id,at] of Object.entries(source.supporters))if(at>=this.time-6)target.contributors[id]=this.time;
       for(const [id,at] of Object.entries(target.supporters))if(at>=this.time-6)source.contributors[id]=this.time;
     }
-    if(!fixed&&source.key==='outis'&&source.alive&&actual+absorbed>0&&distance(source,target)<=Bough.outisRadius(this,source)&&(source.state.closeShieldReady||0)<=this.time){source.state.closeShieldReady=this.time+1;this.addShield(source,80,`outis-close-${source.id}`,5);}
+    if(!fixed&&source.key==='outis'&&source.alive&&actual+absorbed>0&&distance(source,target)<=Bough.outisRadius(this,source)&&(source.state.closeShieldReady||0)<=this.time){source.state.closeShieldReady=this.time+1;source.aCd=Math.max(0,source.aCd-2.5);source.state.strategyFlash=this.time+.28;this.addShield(source,80,`outis-close-${source.id}`,5);}
     Augments.convertedShield(this,source,(actual+absorbed)*convertedFraction);
     Towers.onDamage(this,source,target,actual+absorbed);
     Nikolai.afterDamage(this,source,target,actual+absorbed,{kind:damageKind,origin:augmentOrigin,sound});Effects.afterDamage(this,source,target,actual+absorbed,damageKind,augmentOrigin);Queen.afterDamage(this,source,target,actual,absorbed,{fixed,proc,damageKind});Skills.afterDamage(this,source,target,actual,proc,damageKind,absorbed);Jamila.afterDamage(this,source,target,actual,proc,damageKind,absorbed);
@@ -421,13 +422,6 @@ export class Game {
     this.effects.push({type:'impact',variant:sound?.phase?.startsWith('gasharpoon-')?'gasharpoon':undefined,weaponIndex,augmentOrigin,x:target.x,y:target.y,angle:target.hitFrom,source:source.id,target:target.id,damageKind,slot:sound?.phase?.startsWith('gasharpoon-')?sound.slot:damageKind==='skill'?source.castSlot:undefined,theme:source.key,color:source.key==='gregor'?'#c49a73':source.team===0?'#e9f7df':'#f3b9a3',life:.24,maxLife:.24});
     if(source.kind==='champion') {source.totalDamage+=actual;if(source.player)this.damageDone+=actual;}
     combatNumber(this,target,actual+absorbed,{fixed,source});
-    if(proc&&source.key==='yi'&&target.kind==='champion'&&source.passiveReady<=this.time) {
-      for(const ally of this.champions(source.team).filter(c=>c.alive&&distance(c,source)<=10)){
-        const id=`yi-${source.id}`,old=ally.shields.find(s=>s.source===id&&s.until>this.time)?.value||0;
-        this.addShield(ally,Math.min(old+ally.maxHp*.05,ally.maxHp*.2),id);ally.shields.find(s=>s.source===id).passive='yi';this.support(source);
-      }
-      source.passiveReady=this.time+1.5;
-    }
     if(target.alive&&target.hp<=0&&!target.state?.posthumous&&!Skills.interceptDeath(this,target,Combat.creditedKiller(this,target,source)||source))this.kill(target,source,{cause:augmentOrigin==='arayashiki'?'arayashiki':undefined});
     CampBuffs.afterDamage(this,source,target,actual+absorbed,{campBonus:campBonus&&pulsing,transferred});
     Sewing.afterDamage(this,source,target,actual+absorbed,{hpBefore,campBonus});
@@ -446,7 +440,7 @@ export class Game {
     if(e.kind==='champion') {
       if(!e.trainingDummy&&!selfDetonation&&cause!=='arayashiki')this.corpses.push({unitId:e.id,key:e.key,form:e.key==='queequeg'&&this.buff(e,'queequegUlt')?'queequegUlt':Sora.ego(this,e)?'soraEgo':Yan.form(this,e),team:e.team,x:e.x,y:e.y,facing:e.facing||0,at:this.time,until:this.time+12,visible:this.visibleTo(0,e)});this.corpses=this.corpses.slice(-32);
       e.ccImmuneUntil=0;e.invulnerableUntil=0;e.channelUntil=0;e.untargetableUntil=0;delete e.burn;delete e.meiBurns;delete e.denisBurns;
-      e.phaseEnemiesUntil=0;e.deaths++;e.respawnAt=this.time+(e.trainingDummy?5:respawnTime(this.time,e.level))*(1-(e.boughRespawnReduction||0));e.shields=[];e.status={};e.buffs={};e.buffPotency={};e.marks=0;e.basicHits={};e.supportStacks=0;e.supportUntil=0;e.state={denisStocks:e.state.denisStocks,denisStockReady:e.state.denisStockReady,augBulletReady:e.state.augBulletReady,ampuleReady:e.state.ampuleReady,traumaReady:e.state.traumaReady,maskReady:e.state.maskReady,infiltrationReady:e.state.infiltrationReady,yiCharges:e.state.yiCharges,yiReady:e.state.yiReady,meiRCharges:e.state.meiRCharges,meiRReady:e.state.meiRReady,meiRQueue:e.state.meiRQueue,boughStocks:e.state.boughStocks};e.visuals={};e.maxHp=this.maxHp(e);e.radius=.48;
+      e.phaseEnemiesUntil=0;e.deaths++;e.respawnAt=this.time+(e.trainingDummy?5:respawnTime(this.time,e.level))*(1-(e.boughRespawnReduction||0));e.shields=[];e.status={};e.buffs={};e.buffPotency={};e.marks=0;e.basicHits={};e.supportStacks=0;e.supportUntil=0;if(e.state.heatUntil)e.aCd=this.cooldown(e,'a');if(e.state.cuttingUntil)e.qCd=this.cooldown(e,'q');e.state={reserve:e.state.reserve,denisStocks:e.state.denisStocks,denisStockReady:e.state.denisStockReady,augBulletReady:e.state.augBulletReady,ampuleReady:e.state.ampuleReady,traumaReady:e.state.traumaReady,maskReady:e.state.maskReady,infiltrationReady:e.state.infiltrationReady,yiCharges:e.state.yiCharges,yiReady:e.state.yiReady,meiRCharges:e.state.meiRCharges,meiRReady:e.state.meiRReady,meiRQueue:e.state.meiRQueue,boughStocks:e.state.boughStocks};e.visuals={};e.maxHp=this.maxHp(e);e.radius=.48;
       if(preserveCamps)CampBuffs.restore(this,e,campBuffs);else CampBuffs.transfer(this,e,killer,campBuffs);
       const credited=Combat.creditedKiller(this,e,killer),reward=Combat.rewardKill(this,e,credited);
       e.lastDeath={killerId:credited?.id??null,finisher: killer.kind,execution:!credited&&Combat.environmental(killer),bounty:reward?.shutdown||0,time:this.time};
@@ -460,7 +454,7 @@ export class Game {
         const title=e.lastDeath.execution?`${e.name} 처형`:killer===e?`${e.name} 전사`:`${killer.name} → ${e.name} 아군 처치`;
         this.log(title,'system');if(e.lastDeath.execution)this.announce('execution',title,'최근 10초 내 적 챔피언 피해 없음',{team:e.team===0?1:0});
       }
-      if(killer.key==='gubo'&&killer.team===e.team){if(killer!==e)killer.guboAllyKills=(killer.guboAllyKills||0)+1;e.respawnAt=this.time+(e.trainingDummy?5:respawnTime(this.time,e.level))*(killer.state.guboUltimateExecuting===e.id?.25:.5);e.state.executedReturn=true;Skills.guboBlast(this,killer,e);killer.qCd=0;}
+      if(killer.key==='gubo'&&killer.team===e.team){if(killer!==e)killer.guboAllyKills=(killer.guboAllyKills||0)+1;e.respawnAt=this.time+(e.trainingDummy?5:respawnTime(this.time,e.level))*(killer.state.guboUltimateExecuting===e.id?.25:.5);e.state.executedReturn=true;Skills.guboBlast(this,killer,e);killer.aCd=0;}
       e.streak=0;e.multiKillCount=0;delete e.lastEnemyDamage;e.contributors={};
     } else if(e.kind==='tower') {
       this.champions(killer.team).forEach(c=>this.award(c,120,130));
@@ -523,7 +517,7 @@ export class Game {
     return this.units.filter(u=>this.hostile(e,u)&&this.visibleTo(e.team,u)&&(includeNeutral||u.team!==2)&&!this.locked(u)&&distance(e,u)<=range+u.radius&&this.clearLine(e,u)).sort((a,b)=>distance(e,a)-distance(e,b))[0];
   }
   moveToward(e,goal,dt,{speed,ignoreCC=false}={}) {
-    if(['boss','sewingKing'].includes(e.camp)||e.state?.ahabUlt||e.motion||e.recall||!ignoreCC&&(this.stat(e,'root')||this.stat(e,'stun')||this.hidden(e)||e.channelUntil>this.time&&!e.state.alisaUltimateChannel&&!e.state.gahwanR&&!Effects.movableChannel(e)))return;
+    if(e.state?.warpUntil>this.time||['boss','sewingKing'].includes(e.camp)||e.state?.ahabUlt||e.motion||e.recall||!ignoreCC&&(this.stat(e,'root')||this.stat(e,'stun')||this.hidden(e)||e.channelUntil>this.time&&!e.state.alisaUltimateChannel&&!e.state.gahwanR&&!Effects.movableChannel(e)))return;
     if(distance(e,goal)<.05)return;
     let target=goal;
     const structures=this.units.filter(t=>t.alive&&['tower','core'].includes(t.kind)&&solid(this,e,t)&&distance(goal,t)>e.radius+t.radius+.08);
@@ -532,15 +526,15 @@ export class Game {
       while(e.path?.length&&distance(e,e.path[0])<.3)e.path.shift();
       target=e.path?.[0]||goal;
     }
-    const step=Math.min(distance(e,target),(speed??this.speed(e))*dt),d=steer(this,e,target,step),from={x:e.x,y:e.y};if(e.aiThinking&&!BotAI.safeTowerStep(this,e,{x:e.x+d.x*step,y:e.y+d.y*step}))return;moveBody(this,e,d.x*step,d.y*step);if(e.kind==='minion'&&Math.abs(e.x-from.x)>1e-6)e.facing=Math.atan2(e.y-from.y,e.x-from.x);
+    const step=Math.min(distance(e,target),(speed??this.speed(e))*dt),d=steer(this,e,target,step),from={x:e.x,y:e.y};if(e.aiThinking&&!BotAI.safeTowerStep(this,e,{x:e.x+d.x*step,y:e.y+d.y*step}))return;moveBody(this,e,d.x*step,d.y*step);Aux.onMove(this,e,from);if(e.kind==='minion'&&Math.abs(e.x-from.x)>1e-6)e.facing=Math.atan2(e.y-from.y,e.x-from.x);
   }
   aim(e,point) {const d=direction(e,point);return Math.hypot(d.x,d.y)>.01?d:{x:e.team===0?1:-1,y:0};}
   bullet(e,dir,damage,range,options={}) {
     if(e.actionKind!=='basic'&&e.key!=='moses')this.emitSound('shot',e,{slot:options.slot??e.castSlot});
     this.projectiles.push({source:e,damageKind:e.actionKind||'skill',x:e.x,y:e.y,slot:e.actionKind==='skill'?e.castSlot:undefined,bornAt:this.time,origin:{x:e.x,y:e.y},dx:dir.x,dy:dir.y,damage,remaining:range,width:.18,speed:22,knock:0,color:e.key==='gubo'?'#a62c45':e.team===0?'#92d5dd':'#e6a097',theme:e.key,hitIds:new Set(),...(e.key==='outis'&&e.actionKind==='basic'?{sound:{family:'spear',phase:'outis-basic-hit'}}:{}),...options});
   }
-  cone(e,dir,range,angle,damage,onHit=()=>{},{exclude,sound,visual=true}={}) {
-    angle=angle>=Math.PI*2-1e-8||e.key==='maxim'?angle:e.actionKind==='basic'?basicFanAngle(e.key):FAN_ANGLE;
+  cone(e,dir,range,angle,damage,onHit=()=>{},{exclude,sound,visual=true,exact=false}={}) {
+    angle=exact||angle>=Math.PI*2-1e-8||e.key==='maxim'?angle:e.actionKind==='basic'?basicFanAngle(e.key):FAN_ANGLE;
     for(const target of this.units.filter(u=>this.hostile(e,u))) {
       if(exclude?.has(target.id))continue;
       const d=direction(e,target);
@@ -555,7 +549,7 @@ export class Game {
   }
   attack(e,point,options={}) {return this.action(e,'basic',()=>this.attackAction(e,point,options));}
   attackAction(e,point,options={}) {
-    if(Bough.storm(this,e)||Maxim.rushing(e))return false;
+    if(e.state.warpUntil>this.time||e.state.paintUntil>this.time||Bough.storm(this,e)||Maxim.rushing(e))return false;
     if(e.aiThinking&&point?.kind&&!BotAI.safeTowerTarget(this,e,point))return false;
     if(!e.alive||this.winner!==null)return false;
     if(this.stat(e,'taunt')&&!options.taunted)return false;
@@ -570,23 +564,23 @@ export class Game {
     if(e.key==='yan')return Yan.attack(this,e,point);
     if(e.key==='hohenheim')return Hohenheim.attack(this,e,point);
     if(!Skills.beforeBasic(this,e,point,options))return false;
-    if(!e.alive||this.hidden(e)||this.stat(e,'stun')||e.channelUntil>this.time||e.attackCd>0||e.ammo<1&&!Nosferatu.bloodfiend(this,e)||this.winner!==null)return false;
-    this.cancelRecall(e);const c=CHAMPIONS[e.key],d=this.aim(e,point);e.state.fullAmmo=e.ammo>=this.ammoCap(e);if(!e.state.posthumous&&!Nosferatu.bloodfiend(this,e))e.ammo--;e.attackCd=this.attackInterval(e);e.attackSerial=(e.attackSerial||0)+1;e.healingEvent={key:`basic-${e.id}-${e.attackSerial}`,at:this.time};e.attackFacing=Math.atan2(d.y,d.x);e.facing=Math.atan2(d.y,d.x);e.attackAt=this.time;e.lastAttackAt=this.time;e.revealedUntil=this.time+1.25;
+    if(!e.alive||this.hidden(e)||this.stat(e,'stun')||e.channelUntil>this.time||e.attackCd>0||e.ammo<1&&!this.buff(e,'salju')&&!Nosferatu.bloodfiend(this,e)||this.winner!==null)return false;
+    this.cancelRecall(e);const c=CHAMPIONS[e.key],d=this.aim(e,point);e.state.fullAmmo=e.ammo>=this.ammoCap(e);if(!e.state.posthumous&&!this.buff(e,'salju')&&!Nosferatu.bloodfiend(this,e))e.ammo--;e.attackCd=this.attackInterval(e);e.attackSerial=(e.attackSerial||0)+1;e.healingEvent={key:`basic-${e.id}-${e.attackSerial}`,at:this.time};e.attackFacing=Math.atan2(d.y,d.x);e.facing=Math.atan2(d.y,d.x);e.attackAt=this.time;e.lastAttackAt=this.time;e.revealedUntil=this.time+1.25;
     if(!['ezra','jamila','queen','moses'].includes(e.key))this.emitSound(['gubo','yi','faust','ppui','outis'].includes(e.key)?'shot':'swing',e,e.key==='gubo'?{phase:this.buff(e,'guboReload')?'gubo-empowered':'gubo-basic'}:{});
     if(Skills.basic(this,e,point,d,options))return true;
     if(e.key==='faust')this.bullet(e,d,180,this.attackRange(e),{width:FAUST_WAVE_HALF_WIDTH,pierce:e.level>=Bough.maxLevel(e)?Infinity:0});
-    if(e.key==='yi'){const hits=new Map();for(const raw of this.buff(e,'ogamdo')?[-.71,-.475,-.24,0,.24,.475,.71]:[-.305,0,.305]){const offset=raw*.8;this.bullet(e,{x:Math.cos(e.facing+offset),y:Math.sin(e.facing+offset)},100,this.attackRange(e),{width:.27,pierce:Infinity,visualScale:1.5,beforeHit:(t,p)=>{const n=hits.get(t.id)||0;p.damage=n?50:100;hits.set(t.id,n+1);}});}}
+    if(e.key==='yi'){const hits=new Map();for(const raw of this.buff(e,'ogamdo')?[-.71,-.475,-.24,0,.24,.475,.71]:[-.305,0,.305]){const offset=raw*.8;this.bullet(e,{x:Math.cos(e.facing+offset),y:Math.sin(e.facing+offset)},100,this.attackRange(e),{width:.27,pierce:Infinity,visualScale:1.5,onHit:t=>Yi.shardHit(this,e,t),beforeHit:(t,p)=>{const n=hits.get(t.id)||0;p.damage=n?50:100;hits.set(t.id,n+1);}});}}
     if(e.key==='sinclair')this.cone(e,d,this.attackRange(e),Math.PI,210,t=>{
       if(t.kind==='champion'&&!this.buff(e,'marks')){e.basicHits[t.id]=(e.basicHits[t.id]||0)+2;if(e.basicHits[t.id]>=4){e.basicHits[t.id]-=4;this.addMark(e);}}
       if(t.kind==='neutral'&&['central','side'].includes(t.camp)&&t.hp<=t.maxHp*.1&&t.alive)this.deal(e,t,t.hp,{fixed:true});
     });
     if(e.key==='meursault'){
-      const root=Boolean(e.state.fistRoot);delete e.state.fistRoot;
+
       let grew=false;const growth=(t,actual,absorbed=0)=>{if(actual+absorbed>0&&!grew){Bough.fistHit(this,e);grew=true;}};const reach=this.attackRange(e),width=2.6+Bough.fistBonus(this,e);
       Reworks.rectangle(this,e,d,reach,width,120,growth);
       this.schedule(e,.1,()=>{this.emitSound('swing',e,{phase:'fist-left'});return Reworks.rectangle(this,e,d,reach,width,120,(t,actual,absorbed)=>{growth(t,actual,absorbed);
         if((t.slowFromFist||0)<=this.time){this.status(t,'slow',.2,1.2,e);t.slowFromFist=this.time+3;}
-        if(root)this.status(t,'root',1,.8,e);
+
       });});
     }
     return true;
@@ -595,7 +589,7 @@ export class Game {
   castAction(e,slot,point,options={}) {
     if(Maxim.rushing(e))return false;
     if(Bough.storm(this,e)&&slot!=='r')return false;
-    if(!['q','r'].includes(slot)||!point)return false;
+    if(!['a','q','r'].includes(slot)||!point||e.state.warpUntil>this.time&&slot!=='a'||e.state.paintUntil>this.time&&slot!=='q')return false;
     if(e.aiThinking&&V08.movementSkill(e,slot)&&!BotAI.safeTowerPoint(this,e,point))return false;
     if(Jamila.infiltrationUltimate(this,e,slot))return Jamila.deployFromInfiltration(this,e,slot);
     if(e.key==='mei'&&slot==='q'&&Mei.recast(this,e))e.state.meiKickFacing=e.facing;
@@ -603,17 +597,18 @@ export class Game {
     point=castPoint(e,point,skillTargeting(this,e,slot),this.bounds);if(V08.movementSkill(e,slot))point=trapPoint(this,e,point);
     if(this.training&&e===this.player)Training.refreshOptions(this);
     if(e.state.buffetAwakening)return false;const recast=Skills.canRecast(this,e,slot);
-    const duringHeathLeap=e.key==='heathcliff'&&slot==='r'&&e.motion?.actionTag==='heathQ';const cleansing=e.key==='meursault'&&slot==='q',duringHarpoon=e.key==='ishmael'&&slot==='q'&&Boolean(e.state.ishmaelCast);
+    const duringHeathLeap=e.key==='heathcliff'&&slot==='r'&&e.motion?.actionTag==='heathQ';const cleansing=['meursault','don'].includes(e.key)&&slot==='a',duringHarpoon=e.key==='ishmael'&&slot==='a'&&Boolean(e.state.ishmaelCast);
     if(e.state.ahabUlt||this.stat(e,'taunt')&&!cleansing||e.state.posthumous&&slot==='r')return false;
-    if(!e.alive||e.motion&&!(cleansing&&e.motion.forced)&&!duringHeathLeap||this.hidden(e)||this.stat(e,'stun')&&!cleansing||e.channelUntil>this.time&&!duringHarpoon&&!Queen.channelRecast(this,e,slot)||(e[slot+'Cd']>0&&!recast)||this.winner!==null)return false;
-    if(this.stat(e,'silence')&&!(e.key==='meursault'&&slot==='q'))return false;
+    if(!e.alive||e.motion&&!(cleansing&&e.motion.forced)&&!duringHeathLeap||this.hidden(e)||this.stat(e,'stun')&&!cleansing||e.channelUntil>this.time&&!duringHarpoon&&!(slot==='a'&&e.key==='queen'&&recast)&&!Queen.channelRecast(this,e,slot)||(e[slot+'Cd']>0&&!recast)||this.winner!==null)return false;
+    if(this.stat(e,'silence')&&!cleansing&&!(slot==='a'&&e.key==='rudolph'&&e.state.exhaustedUntil>this.time&&e.status.silence?.theme==='rudolph'))return false;
     if(!Skills.validateSkill(this,e,slot,point,options))return false;
     this.cancelRecall(e);const c=CHAMPIONS[e.key],d=this.aim(e,point); if(!recast)e[slot+'Cd']=this.cooldown(e,slot);
     if(Skills.isOffensive(e,slot))e.lastAttackAt=this.time;
     if(!duringHarpoon){e.facing=Math.atan2(d.y,d.x);e.castAt=this.time;e.castSlot=slot;e.visualCast={slot,at:this.time,point:{...point},origin:{x:e.x,y:e.y},angle:e.facing,healthy:e.hp/e.maxHp>=.5};}e.healingEvent={key:`cast-${e.id}-${e.castSerial=(e.castSerial||0)+1}`,at:this.time};e.revealedUntil=this.time+1.25;
-    if(e.key==='gubo'&&slot==='q')this.emitSound('reload',e,{phase:'gubo-reload'});
+    if(e.key==='gubo'&&slot==='a')this.emitSound('reload',e,{phase:'gubo-reload'});
     else if(!(AhabEgo.empowered(e)&&(slot==='r'||AhabEgo.active(e)))&&!(e.key==='ryoshu'&&Bough.active(e)&&slot==='r')&&!['maxim','mei','yi','queen','ezra','moses'].includes(e.key)&&!(e.key==='myo'&&slot==='q')&&!(e.key==='gubo'&&slot==='r')&&!(e.key==='hohenheim'&&slot==='r')&&!(e.key==='nelly'&&slot==='q'))this.emitSound(slot==='r'?'ultimate':'cast',e);Augments.onCast(this,e);
     if(!(AhabEgo.empowered(e)&&(slot==='r'||AhabEgo.active(e)))&&!Buffet.active(e)&&!['denis','maxim','mei','moses'].includes(e.key)&&!(slot==='r'&&['ishmael','marton','ryoshu'].includes(e.key)))this.effects.push({type:'cast',x:e.x,y:e.y,angle:e.facing,r:slot==='r'?(e.key==='meursault'?8:5):3,theme:e.key,slot,life:slot==='r'?.9:.55,maxLife:slot==='r'?.9:.55});
+    Aux.spend(this,e,slot);
     if(Skills.cast(this,e,slot,point,d,options))return true;
     const destination=(max)=>{const len=Math.min(max,distance(e,point));return {x:clamp(e.x+d.x*len,this.bounds.x+.6,this.bounds.x+this.bounds.w-.6),y:clamp(e.y+d.y*len,this.bounds.y+.6,this.bounds.y+this.bounds.h-.6)};};
     if(slot==='q') {
@@ -621,14 +616,14 @@ export class Game {
       if(e.key==='sinclair') {
         let marked=false;Skills.dash(this,e,d,3.2,180,t=>{if(t.kind==='champion'&&!marked){marked=true;this.addMark(e);}});
       }
-      if(e.key==='meursault') {Debuffs.cleanse(this,e);this.addBuff(e,'resolve',4);e.ccImmuneUntil=Math.max(e.ccImmuneUntil||0,this.time+4);e.state.fistRoot=true;e.ammo=Math.min(this.ammoCap(e),e.ammo+1);this.effects.push({type:'ring',x:e.x,y:e.y,r:2,color:'#a7d6e4',life:.5,maxLife:.5});}
+
     } else {
       if(e.key==='yi') {
         if(Bough.active(e))Bough.spendYi(this,e);
         e.ammo=this.ammoCap(e);const landing=this.safeLanding(e,point,6.4);this.teleport(e,landing);
         this.emitSound('ultimate',e,{slot:'r',phase:'yi-ultimate'});
         for(const a of this.champions(e.team).filter(a=>a.alive&&distance(a,e)<=5.5)) {this.addBuff(a,'ogamdo',4);this.addShield(a,a.maxHp*.20,`yi-ult-${e.id}`);}
-        for(const t of this.units)if(this.hostile(e,t)&&distance(t,e)<=5.5+t.radius&&this.clearLine(e,t))this.deal(e,t,200);this.support(e);this.effects.push({type:'yiBuffRange',source:e.id,theme:'yi',x:e.x,y:e.y,r:5.5,color:'#cdbb87',life:.45,maxLife:.45});
+        for(const t of this.units)if(this.hostile(e,t)&&distance(t,e)<=5.5+t.radius&&this.clearLine(e,t)){this.deal(e,t,200);if(t.kind==='champion')Yi.gain(e);}this.support(e);this.effects.push({type:'yiBuffRange',source:e.id,theme:'yi',x:e.x,y:e.y,r:5.5,color:'#cdbb87',life:.45,maxLife:.45});
       }
       if(e.key==='sinclair') {
         const p=this.safeLanding(e,point,6);
@@ -663,7 +658,7 @@ export class Game {
     if(e.state.posthumous){const t=this.nearest(e,12,false);if(t){if(distance(e,t)>this.attackRange(e)*.85)this.moveToward(e,t,dt);this.attack(e,t);}return;}
     const near=BotAI.combatTarget(this,e,9);BotAI.supportSkills(this,e,near);
     if(e.hp/e.maxHp<.24)e.retreat=true;if(e.hp/e.maxHp>.88)e.retreat=false;
-    if(e.retreat){this.moveToward(e,FOUNTAINS[e.team],dt);if(e.key==='meursault')this.cast(e,'q',e);return;}
+    if(e.retreat){this.moveToward(e,FOUNTAINS[e.team],dt);if(e.key==='meursault')this.cast(e,'a',e);return;}
     if(BotAI.leaveTower(this,e,dt))return;
     if(Pings.respond(this,e,dt)){const t=this.nearest(e,8);if(t&&e.objective!=='ping-danger')BotAI.combatSkills(this,e,t);return;}
     if(BotAI.shop(this,e,dt))return;
@@ -850,7 +845,7 @@ export class Game {
       if(e.trainingDummy){Training.tickDummy(this,e,dt);if(e.alive){Ppui.tick(this,e);Kromer.tick(this,e,dt);CampBuffs.tick(this,e);}continue;}
       if(e.kind==='champion') {
         this.syncDesire(e);
-        e.gold+=dt;this.award(e,(e.key==='faust'?9:RULES.passiveXpPerSecond)*dt,0,{passive:true});e.qCd=Math.max(0,e.qCd-dt*(e.key==='jamila'&&e.hp<e.maxHp*.5?1.5:1));e.rCd=Math.max(0,e.rCd-(e.state.jamilaSummon||Bough.storm(this,e)?0:dt));
+        e.gold+=dt;this.award(e,(e.key==='faust'?9:RULES.passiveXpPerSecond)*dt,0,{passive:true});const rate=this.buff(e,'hateLight')?3:1;e.aCd=Math.max(0,e.aCd-dt);e.qCd=Math.max(0,e.qCd-dt*rate*(e.key==='jamila'&&e.hp<e.maxHp*.5?1.5:1));e.rCd=Math.max(0,e.rCd-(e.state.jamilaSummon||Bough.storm(this,e)?0:dt*rate));Aux.tick(this,e,dt);
         if(!e.alive&&this.time>=e.respawnAt){e.alive=true;e.hp=e.maxHp;Object.assign(e,this.spawnPoint(e));e.ammo=this.ammoCap(e);e.reloadProgress=0;e.retreat=false;e.path=[];e.laneEntered=false;e.lastAttackAt=this.time-3;e.lastDamageAt=this.time-3;e.lastCombat=this.time-3;
           if(e.state.executedReturn){Fountain.returnHaste(this,e,'executedHaste',3);delete e.state.executedReturn;}
           if(e.state.fastReturn){Fountain.returnHaste(this,e,'alisaHaste',5);delete e.state.fastReturn;}Skills.onRespawn(this,e);
@@ -876,11 +871,11 @@ export class Game {
         Skills.tick(this,e,dt);Jamila.tick(this,e,dt);V08.tick(this,e,dt);Augments.tick(this,e,dt);if(!e.alive)continue;
         if(V08.controlTaunt(this,e,dt))continue;
         if(e.player) {
-          if(!e.state.ahabUlt&&!moving&&!e.motion&&!e.recall&&!this.stat(e,'root')&&!this.stat(e,'stun')&&!this.hidden(e)&&(!(e.channelUntil>this.time)||e.state.alisaUltimateChannel||e.state.gahwanR||Effects.movableChannel(e))) {const len=Math.max(1,Math.hypot(this.input.x,this.input.y));moveBody(this,e,this.input.x/len*this.speed(e)*dt,this.input.y/len*this.speed(e)*dt);}
+          if(!(e.state.warpUntil>this.time)&&!e.state.ahabUlt&&!moving&&!e.motion&&!e.recall&&!this.stat(e,'root')&&!this.stat(e,'stun')&&!this.hidden(e)&&(!(e.channelUntil>this.time)||e.state.alisaUltimateChannel||e.state.gahwanR||Effects.movableChannel(e))) {const len=Math.max(1,Math.hypot(this.input.x,this.input.y));const from={x:e.x,y:e.y};moveBody(this,e,this.input.x/len*this.speed(e)*dt,this.input.y/len*this.speed(e)*dt);Aux.onMove(this,e,from);}
           followMobileAim(this,controlledAim||mobileAim);
           if(this.input.fire)this.attack(e,this.input.aim);
           e.facing=Math.atan2(this.input.aim.y-e.y,this.input.aim.x-e.x);
-        } else if(!e.state.ahabUlt&&!moving&&!e.motion&&!e.recall){if(e.trainingSummoned)Training.aiChampion(this,e,dt);else this.aiChampion(e,dt);}
+        } else if(!(e.state.warpUntil>this.time)&&!e.state.ahabUlt&&!moving&&!e.motion&&!e.recall){if(e.trainingSummoned)Training.aiChampion(this,e,dt);else this.aiChampion(e,dt);}
       } else if(e.kind==='minion'){if(V08.controlTaunt(this,e,dt))continue;if(!moving&&!e.motion)this.aiMinion(e,dt);}
       else if(e.kind==='neutral')this.aiNeutral(e,dt);
       else if(e.kind!=='bait')this.aiStructure(e);

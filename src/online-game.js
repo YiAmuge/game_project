@@ -1,4 +1,3 @@
-import * as Denis from './denis.js';
 import * as Soleil from './soleil.js';
 import*as Maxim from'./maxim.js';
 import*as Moses from'./moses.js';
@@ -26,8 +25,8 @@ export function makeOnlineGame(match,memberId){
  initRivalries(g);g.player=g.units.find(e=>e.memberId===memberId);g.input=idleInput(g.player);g.controllers.get(g.player.id).input=g.input;
  return g;
 }
-export function cancelCharge(g,e){Denis.cancelCharge(e);Soleil.cancel(e);Moses.choose(g,e,false);Yan.cancelCharge(e);Hohenheim.cancelCharge(e);Moses.cancelCharge(e);cancelHeath(e);Don.cancel(g,e);Maxim.stop(g,e);}
-export function releaseBasic(g,e,p){return e.key==='denis'?Denis.release(g,e,p):Soleil.active(e)?Soleil.release(g,e,p):e.key==='moses'?Moses.release(g,e,p):e.key==='hohenheim'?Hohenheim.release(g,e,p):Yan.release(g,e,p);}
+export function cancelCharge(g,e){Soleil.cancel(e);Moses.choose(g,e,false);Yan.cancelCharge(e);Hohenheim.cancelCharge(e);Moses.cancelCharge(e);cancelHeath(e);Don.cancel(g,e);Maxim.stop(g,e);}
+export function releaseBasic(g,e,p){return Soleil.active(e)?Soleil.release(g,e,p):e.key==='moses'?Moses.release(g,e,p):e.key==='hohenheim'?Hohenheim.release(g,e,p):Yan.release(g,e,p);}
 export function releaseTactical(g,e,p){return e.key==='maxim'?Maxim.release(g,e):e.key==='don'?Don.release(g,e,p):releaseHeath(g,e,p);}
 const options=value=>({...(Number.isSafeInteger(value?.targetId)&&value.targetId>0?{targetId:value.targetId}:{}),...(typeof value?.direction==='string'&&['left','right','up','down'].includes(value.direction)?{direction:value.direction}:{}),...(value?.manual===true?{manual:true}:{}),...(value?.queenAim===true?{queenAim:true}:{}),...(value?.targetKind&&['champion','minion','building','creep'].includes(value.targetKind)?{targetKind:value.targetKind}:{})});
 export function executeCommand(g,e,p){
@@ -38,7 +37,7 @@ export function executeCommand(g,e,p){
   switch(p.action){
    case'mosesChoose':return Moses.choose(g,e,p.active===true,p.direction);
    case'attack':return g.attack(e,point,options(p.options));
-   case'cast':return ['q','r'].includes(p.slot)&&g.cast(e,p.slot,point,options(p.options));
+   case'cast':return ['a','q','r'].includes(p.slot)&&g.cast(e,p.slot,point,options(p.options));
    case'releaseBasic':return releaseBasic(g,e,point);
    case'releaseTactical':return releaseTactical(g,e,point);
    case'cancelCharge':cancelCharge(g,e);return true;
@@ -65,7 +64,7 @@ export class OnlineMatch{
  command(value){if(this.host)return false;if(value.point)value={...value,point:{x:value.point.x,y:value.point.y}};return this.online.sendHost({type:'command',...value});}
  receive(id,p){const g=this.game;if(!p)return;
   if(this.host){const e=g.units.find(e=>e.memberId===id);if(!e)return;const c=g.controllers.get(e.id);
-   if(p.type==='input'){c.input=cleanInput(p.input,e);c.receivedAt=this.clock;c.connected=true;c.mobileInput=p.mobile===true;c.mobileAim=p.mobileAim&&['basic','q','r'].includes(p.mobileAim.slot)?{slot:p.mobileAim.slot,autoTarget:Number.isInteger(p.mobileAim.autoTarget)?p.mobileAim.autoTarget:undefined}:undefined;return;}
+   if(p.type==='input'){c.input=cleanInput(p.input,e);c.receivedAt=this.clock;c.connected=true;c.mobileInput=p.mobile===true;c.mobileAim=p.mobileAim&&['basic','a','q','r'].includes(p.mobileAim.slot)?{slot:p.mobileAim.slot,autoTarget:Number.isInteger(p.mobileAim.autoTarget)?p.mobileAim.autoTarget:undefined}:undefined;return;}
    if(p.type==='command'){const now=performance.now();c.commands=c.commandAt&&now-c.commandAt<1000?(c.commands||0)+1:1;if(now-(c.commandAt||0)>=1000)c.commandAt=now;if(c.commands<=80)executeCommand(g,e,p);}
    if(p.type==='sync')this.writers.delete(id);
   }else if(id===this.online.room.hostId&&p.type==='snapshot'){

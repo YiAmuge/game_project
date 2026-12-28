@@ -1,3 +1,4 @@
+import {drawFields} from './auxiliary-vfx.js';
 import {drawBuffetScene} from './buffet-vfx.js';
 import {drawDenisBody,drawDenisScene} from './denis-vfx.js';
 import {drawNikolaiScene} from './nikolai-vfx.js';
@@ -194,6 +195,7 @@ export class Renderer25D {
   // Reuse atlas draws directly instead of uploading a canvas texture per entity.
   this.vfx.prepare(this.camera,r.width,r.height);
   const old=r.billboardPass,oldVfx=r.skillVfx;r.billboardPass=true;r.skillVfx=this.vfx;
+  drawFields(c,this.camera,game);
   const actors=[...this.units.values()].map(a=>({e:a.entity,tree:false}));for(const e of deploymentGhosts(game))actors.push({e,tree:false});for(const z of game.zones)if(z.kind==='desireTree'&&z.until>game.time)actors.push({e:z,tree:true});
   for(const f of game.effects)if(f.type==='arayashikiDissolve')actors.push({e:f.unit,dissolve:f});
   try{for(const {e,tree,dissolve} of actors.sort((a,b)=>a.e.y-b.e.y||(a.e.id||0)-(b.e.id||0))){

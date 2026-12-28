@@ -88,8 +88,8 @@ test('Ahab ultimate grants exactly a five-second recast window for champion kill
 test('explicit partial-strength buffs retain their numerical potency without automatic Hong Lu copies',()=>{
  const {g,p}=arena('honglu'),ally=hero(g,24,20,0),own=g.powerScale(p),other=g.powerScale(ally);g.addBuff(p,'amplify',10);close(g.powerScale(p)/own,1.10);close(g.powerScale(ally)/other,1);g.addBuff(ally,'amplify',10,{strength:.5,copy:false});close(g.powerScale(ally)/other,1.05);g.addShield(p,350,'gift',2);close(g.shield(ally),0);g.addShield(ally,175,'partial-gift',2,false);close(g.shield(ally),175);
 });
-test('Honglu Q provides a breakable shield, can end on recast and emits its healing wave',()=>{
- const {g,p}=arena('honglu'),t=hero(g),ally=hero(g,24,20,0);p.hp-=1000;ally.hp-=1000;const hp=p.hp;g.cast(p,'q',p);close(g.cooldown(p,'q'),10);close(g.shield(p),350);assert.ok(!(p.invulnerableUntil>g.time));g.deal(t,p,100,{fixed:true,proc:false});close(p.hp,hp);g.deal(t,p,300,{fixed:true,proc:false});close(p.hp,hp-50);assert.ok(g.cast(p,'q',p));close(p.hp,hp+450);close(ally.hp,99500);assert.ok(!g.buff(p,'insight'));assert.equal(p.phaseEnemiesUntil,0);assert.equal(p.state.insightUntil,undefined);
+test('Honglu auxiliary provides a breakable shield, can end on recast and emits its healing wave',()=>{
+ const {g,p}=arena('honglu'),t=hero(g),ally=hero(g,24,20,0);p.hp-=1000;ally.hp-=1000;const hp=p.hp;g.cast(p,'a',p);close(g.cooldown(p,'a'),10);close(g.shield(p),350);assert.ok(!(p.invulnerableUntil>g.time));g.deal(t,p,100,{fixed:true,proc:false});close(p.hp,hp);g.deal(t,p,300,{fixed:true,proc:false});close(p.hp,hp-50);assert.ok(g.cast(p,'a',p));close(p.hp,hp+450);close(ally.hp,99500);assert.ok(!g.buff(p,'insight'));assert.equal(p.phaseEnemiesUntil,0);assert.equal(p.state.insightUntil,undefined);
 });
 test('Sora base Q follows a high arc over walls and settles on legal ground',()=>{
  const {g,p}=arena('sora');g.map.walls=[{x:22,y:18,w:1,h:4}];g.cast(p,'q',{x:27,y:20});assert.equal(p.motion.kind,'leap');assert.equal(p.motion.ignoreWalls,true);run(g,.4);assert.ok(leapLift(p)>2);run(g,.5);assert.ok(p.x>26);assert.ok(canOccupy(g,p,p));

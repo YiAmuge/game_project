@@ -26,7 +26,7 @@ test('all 32 catalog champions and all runtime champions share the cumulative re
  const roster=JSON.parse(readFileSync(new URL('../src/roster.json',import.meta.url)));assert.ok(roster.every(c=>c.reloadEfficiency===RULES.reloadEfficiency));
  for(const key of Object.keys(RUNTIME_CHAMPIONS)){
   const {g,p}=quiet(key);p.lastCombat=g.time;
-  if(key==='dongbaek')p.qCd=1;const grade=key==='ezra'?3:RUNTIME_CHAMPIONS[key].reload;
+  if(key==='dongbaek')p.aCd=1;const grade=key==='ezra'?3:RUNTIME_CHAMPIONS[key].reload;
   close(g.reloadInterval(p),key==='denis'?1.2:key==='nikolai'?1:key==='maxim'?.9:key==='mei'?.75:key==='moses'?.8:key==='ezra'?2.5:key==='jamila'?1.5:combatSeconds(RULES.reload[grade]/RULES.reloadEfficiency/(key==='ahab'?1.15:1)));
  }
 });
@@ -70,7 +70,7 @@ test('new eight basic attacks and abilities execute without NaN state',()=>{
   assert.ok(g.attack(p,t),key+' basic');run(g,.6);p.attackCd=0;
   assert.ok(g.cast(p,'q',t),key+' Q');
   if(key==='heathcliff'){run(g,1.3);assert.ok(releaseHeath(g,p,t));}
-  if(key==='ishmael')assert.ok(g.cast(p,'q',t));
+  if(key==='ishmael'){assert.ok(g.cast(p,'a',t));assert.ok(g.cast(p,'a',t));}
   run(g,.7);if(key==='don'){assert.ok(Don.release(g,p,t));t.x=p.x+1;t.y=p.y;}
   assert.ok(g.cast(p,'r',t),key+' R');run(g,5.2);
   assert.ok(Number.isFinite(p.hp)&&Number.isFinite(t.hp));assert.ok(p.totalDamage>0,key+' should damage a target');
@@ -80,7 +80,7 @@ test('Heathcliff held charge releases at full strength after 1.5 seconds',()=>{
  const {g,p,t}=quiet('heathcliff');t.x=35;g.cast(p,'q',t);run(g,1.5);assert.ok(releaseHeath(g,p,t));assert.equal(p.state.chargeAt,undefined);run(g,1);assert.ok(p.x>33);assert.ok(t.hp<t.maxHp);
 });
 test('Ishmael shield detonates on recast and on expiry, and low-health passive has cooldown',()=>{
- const {g,p,t}=quiet('ishmael');g.cast(p,'q',t);assert.ok(g.shield(p)>0);assert.ok(g.cast(p,'q',t));assert.ok(t.hp<t.maxHp);assert.ok(g.stat(t,'stun')>0);
+ const {g,p,t}=quiet('ishmael');g.cast(p,'a',t);assert.ok(g.shield(p)>0);assert.ok(g.cast(p,'a',t));assert.ok(t.hp<t.maxHp);assert.ok(g.stat(t,'stun')>0);
  p.qCd=0;p.hp=p.maxHp*.2;g.deal(t,p,1,{fixed:true});assert.ok(g.buff(p,'ishmaelSurvive'));const ready=p.passiveReady;g.deal(t,p,1,{fixed:true});assert.equal(p.passiveReady,ready);
 });
 test('Hong Lu does not copy received buffs or shields to nearby allies',()=>{
@@ -94,9 +94,9 @@ test('Don Quixote lethal marked hit records positive actual damage and only one 
  const {g,p,t}=quiet('don');t.hp=100;t.lastDamageAt=t.lastAttackAt=100;p.state.villain=t.id;g.attack(p,t);run(g,.4);
  assert.equal(t.alive,false);assert.equal(p.kills,1);assert.equal(p.totalDamage,100);assert.equal(g.damageDone,100);
 });
-test('Gregor transforms at 12 hits and restores max health after five seconds',()=>{
+test('Gregor transforms manually after 7 hits and restores max health after five seconds',()=>{
  const {g,p,t}=quiet('gregor');t.hp=t.maxHp=100000;const base=p.maxHp;
- for(let i=0;i<12;i++)g.deal(p,t,1);assert.ok(g.buff(p,'mutant'));close(p.maxHp,base*1.15);t.x+=30;run(g,5.2);close(p.maxHp,base);assert.ok(p.hp<=p.maxHp);
+ for(let i=0;i<7;i++)g.deal(t,p,1);assert.ok(g.cast(p,'a',p));assert.ok(g.buff(p,'mutant'));close(p.maxHp,base*1.15);t.x+=30;run(g,5.2);close(p.maxHp,base);assert.ok(p.hp<=p.maxHp);
 });
 test('structures cannot be displaced by Gregor or Ezra area attacks',()=>{
  for(const key of ['gregor','ezra']){const {g,p}=quiet(key);const tower=g.entity({kind:'tower',team:1,x:31,y:5.5,maxHp:7600,range:8.5});const x=tower.x,y=tower.y;g.cast(p,'q',tower,key==='ezra'?{direction:'left'}:{});if(key==='ezra'){p.attackCd=0;g.attack(p,tower);}run(g,.5);close(tower.x,x);close(tower.y,y);}

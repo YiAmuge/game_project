@@ -25,13 +25,28 @@ import { STARBUCK } from './v10-champions.js';
 import { KIM_COUNTER_HALF_WIDTH,projectileHitWidth } from './projectile-rules.js';
 // Shared by the input controller, simulation and preview so the displayed range is the cast range.
 export function skillTargeting(g,e,slot){
+ if(slot==='a'){
+  if(e.key==='yan'&&yanDistorted(g,e))return{kind:'circle',range:10,radius:3.5,confirm:false};
+  if(e.key==='queequeg'&&!Effects.empowered(e))return{kind:'ally',range:8,radius:1,confirm:false};
+  const [kind,range,radius]=({
+   ryoshu:['cone',4,Math.PI],heathcliff:['quick',1.8,1.8],starbuck:['line',6.6,.75],
+   maxim:['quick',5,.66],yan:['line',8,.32],rudolph:['cone',4.6,Math.PI]
+  })[e.key]||['self',0,({yi:e.goldenBough?0:7.5,honglu:6,ishmael:4.5,gahwan:5.5,ahab:AHAB.orderRadius,queequeg:8,dongrang:4.8,kromer:7.5,ppui:e.buffet?5:7,marton:5.5,nikolai:8})[e.key]||0];
+  return {kind,range,radius,confirm:false,championsOnly:e.key==='yan'};
+ }
+ if(slot==='q'&&!Buffet.active(e)&&!AhabEgo.active(e)){
+  const spec=({
+   meursault:['line',3.5,1.3],honglu:['cone',5,Math.PI*2/3],ishmael:['cone',4.5,Math.PI*.75],
+   rodya:['quick',5,0],gubo:['line',5,.2],ahab:['line',4.5,1.75],queequeg:['quick',4.5,.5],
+   starbuck:['cone',4,STARBUCK.qAngle],dongbaek:['circle',7.5,2.5],marton:['circle',5.5,2.2],
+   ppui:['circle',7,3.8],nikolai:['quick',3.5,0],denis:['line',8.7,.11]
+  })[e.key];
+  if(spec)return{kind:spec[0],range:spec[1],radius:spec[2],confirm:spec[0]==='circle',offset:e.key==='starbuck'?1.5:0};
+ }
  if(Buffet.active(e))return slot==='q'?{kind:'self',range:0,radius:7,confirm:false}:{kind:'cone',range:8,radius:Math.PI,confirm:false};
- if(e.key==='starbuck'&&slot==='q')return{kind:'circle',range:2.5,radius:2.5,confirm:true};
- if(e.key==='denis')return slot==='q'?{kind:'self',range:0,radius:0,confirm:false}:{kind:'line',range:10,radius:.336,confirm:false,championsOnly:true};
- if(e.key==='nikolai')return slot==='q'?{kind:'self',range:0,radius:8,confirm:false}:{kind:'target',range:NIKOLAI.rRange,radius:.35,championsOnly:true,confirm:false};
- if(e.key==='yan'&&slot==='r'&&Effects.empowered(e)&&Yan.distorted(g,e))return{kind:'circle',range:10,radius:3.5,confirm:false};
+ if(e.key==='denis')return {kind:'line',range:10,radius:.336,confirm:false,championsOnly:true};
+ if(e.key==='nikolai')return {kind:'target',range:NIKOLAI.rRange,radius:.35,championsOnly:true,confirm:false};
  if(e.key==='alisa'&&slot==='r'&&Effects.empowered(e))return{kind:'circle',range:8.6,radius:4,ignoreWalls:true,confirm:true};
- if(e.key==='queequeg'&&slot==='q'&&Effects.empowered(e))return{kind:'self',range:0,radius:8,confirm:false};
  if(e.key==='maxim')return slot==='q'?{kind:'quick',range:0,radius:MAXIM.qRadius,confirm:false}:{kind:'cone',range:MAXIM.rRange,radius:MAXIM.rAngle,confirm:false};
  if(e.key==='mei')return slot==='q'?(Mei.recast(g,e)?{kind:'self',range:0,radius:3.6,confirm:false}:{kind:'quick',range:4.5,radius:.6,confirm:false}):{kind:'quick',range:Mei.quickR(g,e)?1.8:3.6,radius:.6,confirm:false};
  if(AhabEgo.empowered(e)){if(AhabEgo.active(e))return slot==='q'?{kind:'cone',range:10,radius:135*Math.PI/180,impact:0,confirm:false}:{kind:'line',range:Math.hypot(g.bounds?.w||100,g.bounds?.h||100),radius:.45,impact:0,confirm:false,ignoreWalls:true};if(slot==='r')return{kind:'self',range:0,radius:0,confirm:false};}
@@ -43,7 +58,6 @@ export function skillTargeting(g,e,slot){
  if(e.key==='queen')return slot==='q'?{kind:'line',range:QUEEN.qRange,radius:QUEEN.qWidth/2,impact:0,confirm:false}:{kind:'line',range:ARCANA_STAGES[stage(g,e)].range,radius:ARCANA_STAGES[stage(g,e)].width/2,impact:0,confirm:false,ignoreWalls:true};
  if(e.key==='nosferatu')return slot==='q'?{kind:'circle',range:(NOSFERATU.qRange+(Effects.empowered(e)?1.7:0)),radius:.75,impact:0,confirm:false}:{kind:'circle',range:(NOSFERATU.rRange+(Effects.empowered(e)?1.5:0)),radius:0,impact:0,confirm:!e.state.bloodfiend,ignoreWalls:true};
  if(slot==='r'&&['nelly','sinclair'].includes(e.key))return{kind:'circle',range:e.key==='nelly'?7:6,radius:e.key==='nelly'?1.2:3.8,impact:0,ignoreWalls:true,confirm:true};
- if(e.key==='ppui'&&slot==='q')return{kind:'self',range:0,radius:7,impact:0,confirm:false};
  if(e.key==='kromer')return slot==='q'?(Kromer.recast(g,e,slot)?{kind:'self',range:0,radius:1,impact:0,confirm:false}:{kind:'line',range:Kromer.KROMER.qRange+(Effects.empowered(e)?1:0),radius:.22,impact:0,confirm:false}):{kind:'quick',range:3,radius:1,impact:0,confirm:false};
  if(e.key==='dongrang'&&slot==='r')return{kind:'circle',range:8.5,radius:ultGrowth(e).radius,impact:0,confirm:true};
  if(e.key==='jamila')return slot==='q'?{kind:'quick',range:3.5,radius:Math.PI,impact:0,confirm:false}:{kind:'self',range:0,radius:2,impact:0,confirm:false};
@@ -75,6 +89,6 @@ export function targetingPreview(r,g){
   const end={x:e.x+d.x*spec.range,y:e.y+d.y*spec.range},side={x:-d.y*spec.radius,y:d.x*spec.radius};
   r.polygon([[e.x+side.x,e.y+side.y],[end.x+side.x,end.y+side.y],[end.x-side.x,end.y-side.y],[e.x-side.x,e.y-side.y]],color+'20',color);if(spec.impact)r.circle(end.x,end.y,spec.impact,null,color+'77',.06);
  }
- if(spec.kind==='cone'){const angle=Math.atan2(d.y,d.x);c.beginPath();c.moveTo(e.x,e.y);c.arc(e.x,e.y,spec.range,angle-spec.radius/2,angle+spec.radius/2);c.closePath();c.fillStyle=color+'22';c.fill();c.strokeStyle=color;c.lineWidth=.06;c.stroke();}
+ if(spec.kind==='cone'){const angle=Math.atan2(d.y,d.x);const offset=spec.offset||0,x=e.x+d.x*offset,y=e.y+d.y*offset;c.beginPath();c.moveTo(x,y);c.arc(x,y,spec.range-offset,angle-spec.radius/2,angle+spec.radius/2);c.closePath();c.fillStyle=color+'22';c.fill();c.strokeStyle=color;c.lineWidth=.06;c.stroke();}
  if(!g.mobileAim)r.text('좌클릭 시전 · 우클릭 / Esc 취소',e.x,e.y+2.2,color,.32);c.restore();
 }

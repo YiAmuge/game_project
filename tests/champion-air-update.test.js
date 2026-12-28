@@ -109,8 +109,8 @@ test('Gahwan concentration lasts 1.5 seconds and adds fifteen armor until releas
 test('Rudolph mental-whip badges carry the currently active damage-amplification stack count',()=>{
  const {g,p}=arena('rudolph'),t=hero(g);t.state.mentalWhip={[p.id]:{stage:2,hits:4,at:0,decayAt:2}};near(debuffBadges(g,t).find(b=>b.kind==='whip').stacks,2);run(g,2.01);near(debuffBadges(g,t).find(b=>b.kind==='whip').stacks,1);
 });
-test('Ryoshu tactical has one normal cooldown and retains damage, reload on hit and the next-basic dash',()=>{
- const {g,p}=arena('ryoshu'),t=hero(g,1,42);near(skillCharges(g,p,'q'),null);assert.ok(g.cast(p,'q',t));near(p.qCd,8);run(g,.25);assert.equal(g.cast(p,'q',t),false);assert.ok(p.state.ryoshuStep);assert.equal(p.state.ryoshuCharges,undefined);run(g,7.75);assert.ok(g.cast(p,'q',t));
+test('Ryoshu tactical has one cooldown and grants no basic dash',()=>{
+ const {g,p}=arena('ryoshu'),t=hero(g,1,42);near(skillCharges(g,p,'q'),null);assert.ok(g.cast(p,'q',t));near(p.qCd,8);run(g,.25);assert.equal(g.cast(p,'q',t),false);assert.equal(p.state.ryoshuStep,undefined);assert.equal(p.state.ryoshuCharges,undefined);run(g,7.75);assert.ok(g.cast(p,'q',t));
 });
 test('Kim follow-up deals 270 and grants one 150 shield for three seconds only on a real hit',()=>{
  for(const hit of['miss','normal','shield','invulnerable']){

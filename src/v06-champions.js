@@ -18,7 +18,7 @@ export function beforeBasic(g,e){
  if(e.key==='myo'&&g.stat(e,'root'))return false;
  if(e.key==='dongbaek'){
   e.state.usedPetal=false;
-  if(e.ammo<1){if((e.state.petals??3)<1)return false;e.state.petals=(e.state.petals??3)-1;e.state.usedPetal=true;if(!Number.isFinite(e.state.petalReady))e.state.petalReady=g.time+(Effects.empowered(e)?3:10);e.ammo=1;e.qCd+=2.5;e.rCd+=2.5;}
+  if(e.ammo<1){if((e.state.petals??3)<1)return false;e.state.petals=(e.state.petals??3)-1;e.state.usedPetal=true;if(!Number.isFinite(e.state.petalReady))e.state.petalReady=g.time+(Effects.empowered(e)?3:10);e.ammo=1;e.aCd+=2.5;e.rCd+=2.5;}
  }
  return true;
 }
@@ -51,7 +51,7 @@ export function cast(g,e,slot,p,d){
  }
  if(e.key==='dongbaek'){
   if(slot==='q'){g.addShield(e,e.maxHp*.08,`petals-${e.id}`,3);g.addBuff(e,'flowerStride',3);}
-  else{const point={...p};g.emitSound('petal',e,{...point,slot:'r',phase:'dongbaek-bloom',duration:2.6});for(let i=0;i<DONGBAEK_R.hits;i++){const radius=dongbaekRadius(i),hit=()=>{area(g,e,point,radius,DONGBAEK_R.damage);g.effects.push({type:'petalFan',source:e.id,slot:'r',damageKind:'skill',...point,r:radius,angle:0,spread:Math.PI*2,shape:{kind:'circle',range:radius},theme:e.key,life:.3,maxLife:.3});if(i===DONGBAEK_R.hits-1)g.effects.push({type:'burst',source:e.id,slot:'r',...point,r:radius,theme:e.key,life:.5,maxLife:.5});};if(i===0)hit();else g.schedule(e,i*DONGBAEK_R.every,hit,{autonomous:true});}g.addBuff(e,'flowerReload',3,{copy:false});}
+  else{const point={...p};e.state.bloom={x:p.x,y:p.y,at:g.time,until:g.time+1};g.emitSound('petal',e,{...point,slot:'r',phase:'dongbaek-bloom',duration:2.6});for(let i=0;i<DONGBAEK_R.hits;i++){const radius=dongbaekRadius(i),hit=()=>{area(g,e,point,radius,DONGBAEK_R.damage);g.effects.push({type:'petalFan',source:e.id,slot:'r',damageKind:'skill',...point,r:radius,angle:0,spread:Math.PI*2,shape:{kind:'circle',range:radius},theme:e.key,life:.3,maxLife:.3});if(i===DONGBAEK_R.hits-1)g.effects.push({type:'burst',source:e.id,slot:'r',...point,r:radius,theme:e.key,life:.5,maxLife:.5});};if(i===0)hit();else g.schedule(e,i*DONGBAEK_R.every,hit,{autonomous:true});}g.addBuff(e,'flowerReload',3,{copy:false});}
   return true;
  }
  if(e.key==='dongrang'){

@@ -53,7 +53,7 @@ test('EGO arm is mirrored at its shoulder and basic fire uses a small varied tre
 test('Ahab separate EGO codex keeps four skills while Sora still has three transformed slots',()=>{
  const f=championForms('ahab').transformed;assert.equal(f.name,'개화 E.G.O 상태');assert.equal(f.art,'ahabGasBody');assert.equal(f.skills.length,4);assert.equal(championForms('sora').transformed.skills.length,3);assert.equal(championDescription('sora',true).ultimate,'');
  for(const[index,name]of[[1,'탄식의 메아리'],[2,'죄책감의 무게'],[3,'탈색된 참회']])assert.equal(skillReference('ahab',index,true).title,name);
- assert.match(skillReference('ahab',1,true).cooldown,/1발.*5회/);assert.match(skillReference('ahab',0,true).details,/일반 전술기/);assert.notEqual(championDescription('ahab',false).ultimate,'탈색된 참회');
+ assert.match(skillReference('ahab',1,true).cooldown,/1발.*5회/);assert.match(skillReference('ahab',0,true).details,/보조기/);assert.notEqual(championDescription('ahab',false).ultimate,'탈색된 참회');
 });
 
 test('Mei idle fists sit between chest and waist; EGO idle blade points downward on both facings',()=>{

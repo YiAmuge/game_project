@@ -33,7 +33,7 @@ export function release(g,e,p){
 export function tick(g,e,dt){
  const charge=e.state.hohenCharge;if(!isChampion(e)||!charge)return;
  if(!e.alive||g.stat(e,'stun')||g.stat(e,'disarm')||g.hidden(e)||e.motion||e.recall){cancelCharge(e);return;}
- e.lastAttackAt=g.time;charge.progress=Math.min(HOHENHEIM.chargeTime,charge.progress+dt*reloadRate(g,e)*(e.state.posthumous?1.5:1));
+ e.lastAttackAt=g.time;charge.progress=Math.min(HOHENHEIM.chargeTime,charge.progress+dt*reloadRate(g,e)*(e.shields.some(v=>v.source==='voltage-'+e.id&&v.value>0&&v.until>g.time)?1.7:1)*(e.state.posthumous?1.5:1));
  if(e.player)charge.aim={...g.input.aim};else if(charge.progress>=HOHENHEIM.chargeTime)release(g,e,charge.aim);
 }
 export function activeZone(g,e){return isChampion(e)?g.zones.find(z=>z.kind==='electricBloom'&&z.source===e&&z.until>g.time):null;}

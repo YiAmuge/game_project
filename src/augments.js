@@ -96,8 +96,11 @@ export const cooldownFactor=e=>1;
 export function onCast(g,e){Effects.onCast(g,e,e.castSlot);}
 export function onDebuff(g,e,target){
  if(!e||e.kind!=='champion'||!e.alive||e.team===target.team||!has(e,'maskDeLu')||(e.state.maskReady||0)>g.time)return;
- e.state.maskReady=g.time+10;g.effects.push({type:'maskSplash',source:e.id,x:e.x,y:e.y,life:.65,maxLife:.65});e.qCd*=.8;e.rCd*=.8;for(const stock of Object.values(e.state.boughStocks||{}))if(Number.isFinite(stock.ready)&&stock.ready>g.time)stock.ready=g.time+(stock.ready-g.time)*.8;
- for(const key of ['yiReady','knifeReady','treeReady','egoQReady','ppuiReady','qDelayUntil'])if(Number.isFinite(e.state[key])&&e.state[key]>g.time)e.state[key]=g.time+(e.state[key]-g.time)*.8;
+ e.state.maskReady=g.time+10;g.effects.push({type:'maskSplash',source:e.id,x:e.x,y:e.y,life:.65,maxLife:.65});e.qCd*=.8;e.aCd*=.8;e.rCd*=.8;
+ for(const stock of [e.state.reserve,...Object.values(e.state.boughStocks||{})]){
+  if(Number.isFinite(stock?.ready)&&stock.ready>g.time)stock.ready=g.time+(stock.ready-g.time)*.8;
+ }
+ for(const key of ['yiReady','knifeReady','treeReady','egoQReady','ppuiReady','denisStockReady','qDelayUntil'])if(Number.isFinite(e.state[key])&&e.state[key]>g.time)e.state[key]=g.time+(e.state[key]-g.time)*.8;
  g.changeAmmo(e,e.key==='rudolph'?15:1);
 }
 export function convertedShield(g,e,amount){

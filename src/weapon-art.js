@@ -121,7 +121,7 @@ export function ahabSlamPose(g,e,p,camera){
 }
 export function starbuckTacticalPose(g,e,p=equipmentPose(g,e),camera){
  const s=e.state.starbuckStab;if(!s||s.until<=g.time)return null;
- const progress=Math.max(0,Math.min(1,(g.time-s.at)/.22)),ground=frontGroundPoint(e,p,camera,{angle:s.angle,distance:Math.hypot(s.point.x-e.x,s.point.y-e.y)}),baseAngle=.95+progress*.4,angle=Math.cos(s.angle)<0?Math.PI-baseAngle:baseAngle,[asset,length,pivot]=equippedWeapon(g,e),tip=gripSourcePoint([.99,.46],weaponGeometry(asset,length),pivot),pose=weaponOrientation(angle),dx=pose.flip*(tip.x*Math.cos(pose.angle)-tip.y*Math.sin(pose.angle)),dy=tip.x*Math.sin(pose.angle)+tip.y*Math.cos(pose.angle);
+ const progress=Math.max(0,Math.min(1,(g.time-s.at)/.22)),ground=frontGroundPoint(e,p,camera,{angle:s.angle,distance:Math.hypot(s.point.x-e.x,s.point.y-e.y)}),baseAngle=1.11+progress*.13,angle=Math.cos(s.angle)<0?Math.PI-baseAngle:baseAngle,[asset,length,pivot]=equippedWeapon(g,e),tip=gripSourcePoint([.99,.46],weaponGeometry(asset,length),pivot),pose=weaponOrientation(angle),dx=pose.flip*(tip.x*Math.cos(pose.angle)-tip.y*Math.sin(pose.angle)),dy=tip.x*Math.sin(pose.angle)+tip.y*Math.cos(pose.angle);
  return{angle,hand:{x:ground.x-dx,y:ground.y-dy-(1-progress)*.9},ground,progress};
 }
 export function starbuckSlamPose(g,e,p,camera){
@@ -252,7 +252,22 @@ export function targetTorsoPoint(g,e,target,camera){
 export function skillWeaponPose(g,e,p=equipmentPose(g,e),camera){
  const cast=e.visualCast,age=g.time-(cast?.at??-99),motion=e.motion,phase=motion?Math.max(0,Math.min(1,1-motion.remaining/Math.max(.001,motion.total))):0;
  const cut=(angle,progress,part,arc=2.5)=>({angle:angle+(swingProgress(progress)-.5)*arc*weaponOrientation(angle).flip,mode:'swing',progress,part,trail:true});
- if(e.key==='yan'&&!g.buff(e,'yanDistorted')&&e.state.yanSweep){const s=e.state.yanSweep,t=(g.time-s.at)/.3;if(t>=0&&t<1)return cut(s.angle,t,'yan-q-'+s.serial,Math.PI);}
+ if(e.key==='yan'&&!g.buff(e,'yanDistorted')&&e.state.yanSweep){const s=e.state.yanSweep,t=(g.time-s.at)/.3;if(t>=0&&t<1)return {angle:s.angle-weaponOrientation(s.angle).flip*1.07,hand:{x:p.right.x,y:p.right.y-.32},mode:null,trail:false};}
+ if(cast?.slot==='a'&&age>=0){
+  if(e.key==='dongrang'&&age<.42){
+   const progress=age/.42,angle=cast.angle+progress*Math.PI*2;
+   return {hand:{x:p.origin.x+Math.cos(angle)*.67,y:p.origin.y-.82+Math.sin(angle)*.67},angle,mode:'orbit',progress,trail:true,part:'harvest'};
+  }
+  if(e.key==='ryoshu'&&age>=.35&&age<.65)return cut(cast.angle,(age-.35)/.3,'paint',Math.PI);
+  if(e.key==='rudolph'&&age<.32)return cut(cast.angle,age/.32,'energy',Math.PI);
+ }
+ if(cast?.slot==='q'&&age>=0){
+  if(e.key==='honglu'&&age<.34)return cut(cast.angle,age/.34,'ripple',Math.PI*2/3);
+  if(['ahab','queequeg','meursault','ishmael'].includes(e.key)&&!e.state.gasharpoon){
+   const t=age-(e.key==='meursault'?.5:0);
+   if(t>=0&&t<.32)return {angle:cast.angle,mode:'thrust',progress:t/.32,thrust:1.25*Math.sin(t/.32*Math.PI),part:'strike',trail:false};
+  }
+ }
  if(e.key==='faust'&&cast?.slot==='q'&&age>=0&&age<.36)return cut(cast.angle,age/.36,'faust-sweep',Math.PI);
  if(e.key==='outis'&&cast?.slot==='r'){
   const recoil=g.time-(e.state.outisRecoilAt??-99);
@@ -316,6 +331,7 @@ export function drawWeapon(c,key,length,{x=0,y=0,rotation=0,pivot=0,straighten=0
 }
 export function hohenheimWeaponCharge(g,e){return e.key==='hohenheim'?Math.max(0,Math.min(1,(e.state.hohenCharge?.progress||0)/1.5)):0;}
 export function drawWeaponCharge(c,r,g,e,m,pivot){
+ if(e.state?.strategyFlash>g.time&&r.skillVfx){const f=m.frame,w=m.width*m.scale,h=m.height*m.scale;c.save();c.translate((.5-pivot)*m.span,0);c.rotate(m.angle);c.globalCompositeOperation='lighter';c.globalAlpha*=Math.min(1,(e.state.strategyFlash-g.time)*5);c.shadowColor='#fff';c.shadowBlur=14;c.drawImage(r.skillVfx.tintFrame(loadAtlas(f.sheet),f,'#ffffff'),-w/2,-h/2,w,h);c.restore();}
  if(storm(g,e)&&r.skillVfx){const f=m.frame,atlas=loadAtlas(f.sheet),tint=r.skillVfx.tintFrame(atlas,f,'#ffffff'),w=m.width*m.scale,h=m.height*m.scale;c.save();c.translate((.5-pivot)*m.span,0);c.rotate(m.angle);c.beginPath();c.rect(-w/2+w*.35,-h/2-.15,w*.7,h+.3);c.clip();c.globalCompositeOperation='lighter';c.globalAlpha*=.65+.12*Math.sin(g.time*19);c.shadowColor='#ffffff';c.shadowBlur=18;c.drawImage(tint,-w/2,-h/2,w,h);c.restore();}
 
  if(e.key==='gahwan'&&e.state.gahwanR&&r.skillVfx){const f=m.frame,atlas=loadAtlas(f.sheet),tint=r.skillVfx.tintFrame(atlas,f,'#fb2044'),progress=Math.min(1,(g.time-e.state.gahwanR.at)/GAHWAN.charge);c.save();c.translate((.5-pivot)*m.span,0);c.rotate(m.angle);c.globalCompositeOperation='lighter';c.globalAlpha*=.22+progress*.22;c.shadowColor='#ff193e';c.shadowBlur=12;const w=m.width*m.scale,h=m.height*m.scale;c.drawImage(tint,-w/2,-h/2,w,h);c.restore();}
@@ -465,8 +481,8 @@ export function drawEquipment(r,e,g,{lift=0,camera=r.camera}={}){
   return true;
  }else if(e.key==='starbuck'&&starbuckSlamPose(g,e,p,camera)){
   const strike=starbuckSlamPose(g,e,p,camera);held(entry[0],entry[1],strike.hand,strike.angle,undefined,{mode:'swing',progress:strike.progress,trail:false});
- }else if(e.key==='marton'&&attacking&&e.state.martonGroundStrike===e.attackSerial){
-  const strike=forwardGroundStrikePose(g,e,p,camera,age);c.save();c.beginPath();c.rect(p.origin.x-8,p.origin.y-10,16,strike.groundY+.02-(p.origin.y-10));c.clip();held(entry[0],entry[1],strike.hand,strike.angle,undefined,{trail:false});c.restore();
+ }else if(e.key==='marton'&&e.visualCast?.slot==='q'&&g.time-e.visualCast.at<.4){
+  const strike=forwardGroundStrikePose(g,e,p,camera,e.key==='marton'?g.time-e.visualCast.at:age);c.save();c.beginPath();c.rect(p.origin.x-8,p.origin.y-10,16,strike.groundY+.02-(p.origin.y-10));c.clip();held(entry[0],entry[1],strike.hand,strike.angle,undefined,{trail:false});c.restore();
  }else if(e.key==='ahab'&&ahabSlamPose(g,e,p,camera)){
   const strike=ahabSlamPose(g,e,p,camera);c.save();c.beginPath();c.rect(p.origin.x-8,p.origin.y-10,16,strike.groundY+.02-(p.origin.y-10));c.clip();held(entry[0],entry[1],strike.hand,strike.angle,undefined,{mode:'swing',progress:strike.progress,trail:false});c.restore();
  }else if(e.key==='ahab'&&attacking&&!e.state.ahabUlt){

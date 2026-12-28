@@ -31,17 +31,17 @@ test('ultimate uses the 4.5-unit circle, 210 damage every 0.3 seconds and 20 per
 });
 test('ultimate Q immediately starts the existing full-charge leap and deals its damage only on landing',()=>{
  const normal=arena();normal.g.cast(normal.p,'q',{x:47,y:20});normal.g.time=1.5;releaseHeath(normal.g,normal.p,{x:47,y:20});
- const{g,p}=arena(),t=enemy(g,46.5);g.cast(p,'r',p);const hp=t.hp,hits=[],deal=g.deal.bind(g);g.deal=(s,t,n,...args)=>{if(s===p&&n===250)hits.push({x:p.x,y:p.y});return deal(s,t,n,...args);};
+ const{g,p}=arena(),t=enemy(g,46.5);g.cast(p,'r',p);const hp=t.hp,hits=[],deal=g.deal.bind(g);g.deal=(s,t,n,...args)=>{if(s===p&&n===200)hits.push({x:p.x,y:p.y});return deal(s,t,n,...args);};
  assert.ok(g.cast(p,'q',{x:47,y:20}));near(p.x,40);near(p.y,20);assert.equal(p.state.chargeAt,undefined);near(t.hp,hp);near(g.stat(t,'stun'),0);near(p.qCd,g.cooldown(p,'q'));
  for(const field of ['kind','actionTag','speed','total','arcHeight','minDuration','ignoreWalls','phaseEnemies'])assert.equal(p.motion[field],normal.p.motion[field],field);
  assert.equal(releaseHeath(g,p,t),false);assert.equal(g.cast(p,'q',t),false);run(g,.1);assert.ok(p.x>40&&p.x<47);assert.equal(hits.length,0);run(g,.8);
- assert.equal(p.motion,undefined);near(p.x,47);near(p.y,20);assert.equal(hits.length,1);near(hits[0].x,47);near(hits[0].y,20);near(g.stat(t,'stun'),1);
+ assert.equal(p.motion,undefined);near(p.x,47);near(p.y,20);assert.equal(hits.length,1);near(hits[0].x,47);near(hits[0].y,20);near(g.stat(t,'stun'),0);
  p.qCd=0;g.map.walls=[{x:50,y:19,w:2,h:2}];assert.ok(g.cast(p,'q',{x:51,y:20}));assert.equal(p.motion.kind,'leap');run(g,1);assert.equal(g.blocked(p.x,p.y,p.radius),false);
  p.qCd=0;g.status(p,'root',1,2,t);assert.equal(g.cast(p,'q',{x:52,y:20}),false);
 });
 test('a full-charge ultimate Q keeps its landing damage when the ultimate expires during the leap',()=>{
  const{g,p}=arena();g.cast(p,'r',p);g.time=3.79;p.state.auraTick=4.09;const t=enemy(g,46.5),hits=[],deal=g.deal.bind(g);g.deal=(s,t,n,...args)=>{if(s===p)hits.push(n);return deal(s,t,n,...args);};
- assert.ok(g.cast(p,'q',{x:47,y:20}));run(g,.9);assert.equal(g.buff(p,'heathUlt'),false);assert.equal(p.motion,undefined);assert.deepEqual(hits,[250]);near(g.stat(t,'stun'),1);
+ assert.ok(g.cast(p,'q',{x:47,y:20}));run(g,.9);assert.equal(g.buff(p,'heathUlt'),false);assert.equal(p.motion,undefined);assert.deepEqual(hits,[200]);near(g.stat(t,'stun'),0);
 });
 test('normal Q remains a charged leap after ultimate expires',()=>{
  const{g,p}=arena();g.cast(p,'r',p);g.time=5;assert.ok(g.cast(p,'q',{x:47,y:20}));near(p.x,40);assert.equal(p.state.chargeAt,5);g.time=6.5;assert.ok(releaseHeath(g,p,{x:47,y:20}));assert.equal(p.motion.actionTag,'heathQ');
@@ -64,7 +64,7 @@ test('each sack sweep makes a full turn, alternates direction and bends while it
  const copy=arena(),packet=new SnapshotWriter().capture(g,true);assert.ok(applySnapshot(copy.g,packet,p.id));assert.deepEqual(heathSweepPose(copy.g,copy.g.player),heathSweepPose(g,p));
 });
 test('Don uses the spiral from the initial ultimate dash to the end of blood thirst',()=>{
- const{g,p}=arena('don');assert.ok(g.cast(p,'r',{x:46,y:20}));assert.equal(p.motion.actionTag,'donR');assert.equal(equippedWeapon(g,p)[0],'donBloodLance');run(g,1);assert.equal(p.motion,undefined);assert.equal(equippedWeapon(g,p)[0],'donBloodLance');g.time=6.99;assert.equal(equippedWeapon(g,p)[0],'donBloodLance');g.time=7;assert.equal(equippedWeapon(g,p)[0],'donLance');
+ const{g,p}=arena('don');assert.ok(g.cast(p,'r',{x:46,y:20}));assert.equal(p.motion,undefined);run(g,.76);assert.equal(p.motion.actionTag,'donR');assert.equal(equippedWeapon(g,p)[0],'donBloodLance');run(g,1);assert.equal(p.motion,undefined);assert.equal(equippedWeapon(g,p)[0],'donBloodLance');g.time=6.99;assert.equal(equippedWeapon(g,p)[0],'donBloodLance');g.time=7;assert.equal(equippedWeapon(g,p)[0],'donLance');
 });
 test('current codex describes immediate full-charge leaps and current ultimate values',()=>{
  const q=skillReference('heathcliff',2),r=skillReference('heathcliff',3),text=JSON.stringify({q,r});
