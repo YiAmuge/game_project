@@ -129,5 +129,5 @@ function quietStrike(g,e,t,base,seconds){
  const quiet=e.state.quietUntil>g.time;
  if(quiet)delete e.state.quietUntil;
  g.deal(e,t,base+(quiet?seconds*20:0));
- if(quiet)g.status(t,'silence',1,seconds,e);
+ if(quiet){g.status(t,'silence',1,seconds,e);if(g.stat(t,'silence'))(t.visuals??={}).quietFlash=g.time;}
 }

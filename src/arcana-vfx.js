@@ -2,7 +2,20 @@ import{FRAMES,loadAtlas}from'./art.js';
 import{drawMagicCircle}from'./magic-circle.js';
 import{QUEEN,magicCircleCount,telegraph}from'./queen.js';
 const TAU=Math.PI*2;
-export function drawBloodBat(r,e,g){const f=FRAMES.bloodBat,a=loadAtlas(f.sheet);if(!a.complete||!a.naturalWidth)return;const c=r.ctx,w=1.26,h=w*f.h/f.w,flap=.85+.15*Math.sin(g.time*23+e.id);c.save();c.translate(e.x,e.y-.55);c.scale(Math.cos(e.facing||0)<0?-1:1,flap);c.shadowColor='#c1143a';c.shadowBlur=5;c.drawImage(a,f.x,f.y,f.w,f.h,-w/2,-h/2,w,h);c.restore();}
+let batSprite;
+export function drawBloodBat(r,e,g){
+ const f=FRAMES.bloodBat,a=loadAtlas(f.sheet);
+ if(!a.complete||!a.naturalWidth)return;
+ // Bake the halo once instead of blurring the full atlas on each wing beat.
+ if(!batSprite){
+  batSprite=document.createElement('canvas');batSprite.width=128;batSprite.height=84;
+  const ctx=batSprite.getContext('2d');ctx.shadowColor='#c1143a';ctx.shadowBlur=8;
+  ctx.drawImage(a,f.x,f.y,f.w,f.h,12,12,104,60);
+ }
+ const c=r.ctx,flap=.85+.15*Math.sin(g.time*23+e.id);
+ c.save();c.translate(e.x,e.y-.55);c.scale(Math.cos(e.facing||0)<0?-1:1,flap);
+ c.drawImage(batSprite,-.775,-.51,1.55,1.02);c.restore();
+}
 function roundedStar(c,r){const points=Array.from({length:10},(_,i)=>{const a=i*Math.PI/5-Math.PI/2,rad=i%2?r*.5:r;return{x:Math.cos(a)*rad,y:Math.sin(a)*rad};});c.beginPath();for(let i=0;i<10;i++){const p=points[i],next=points[(i+1)%10],prev=points[(i+9)%10],a={x:p.x*.8+prev.x*.2,y:p.y*.8+prev.y*.2},b={x:p.x*.8+next.x*.2,y:p.y*.8+next.y*.2};i?c.lineTo(a.x,a.y):c.moveTo(a.x,a.y);c.quadraticCurveTo(p.x,p.y,b.x,b.y);}c.closePath();}
 export function drawArcanaProjectile(c,camera,g,p){
  if(!p.queenStar&&!p.bloodBlade)return false;const at=camera.worldToScreen(p,1),scale=camera.scale,age=g.time-(p.bornAt||0);c.save();c.translate(at.x,at.y);c.shadowColor=p.queenStar?'#ffdc43':'#ed254f';c.shadowBlur=p.queenStar?15:12;

@@ -12,7 +12,7 @@ export const NEW_DATA = {
     "ammo": 3,
     "reload": 3,
     "range": 7.5,
-    "damage": 87,
+    "damage": 160,
     "attackTime": 0.55,
     "q": 12,
     "r": 50,
@@ -20,7 +20,7 @@ export const NEW_DATA = {
     "basic": "경외하도록",
     "tactical": "경멸스러운 것",
     "ultimate": "경멸, 경외 [잠재 해방]",
-    "brief": "붉은 시선과 N사 E.G.O.의 연속 찌르기",
+    "brief": "시선을 쌓아 경멸을 부여하는 장거리 검사",
     "powerMultiplier": 0.8
   },
   "nelly": {
@@ -160,7 +160,7 @@ export const NEW_DATA = {
     "basic": "전기 방류",
     "tactical": "직류 인버팅",
     "ultimate": "초고압 전류 방전",
-    "brief": "전기 광선 · 사망 후 이동 불가 2.5초 저항"
+    "brief": "치명상을 입고도 전기 광선으로 반격하는 저격수"
   },
   "marton": {
     "id": 13,

@@ -27,8 +27,8 @@ test('Sinclair has 2.5 reach and a 150-degree fan',()=>{
 test('distorted Yan advertises the inner bonus/stun radius in aim preview, warning and codex',()=>{
  const{g,p}=arena('yan');g.addBuff(p,'yanDistorted',20);const spec=skillTargeting(g,p,'q');assert.equal(spec.innerRadius,3);assert.ok(g.cast(p,'q',{x:45,y:20}));const f=g.effects.find(f=>f.type==='yanSwordWarning');near(f.innerR,3);assert.match(skillReference('yan',2,true).ranges[1].text,/中心|중심 반경 3/);
 });
-test('Hohenheim posthumous charge is fifty percent faster without changing ordinary charge',()=>{
- for(const active of[false,true]){const{g,p}=arena('hohenheim');if(active)p.state.posthumous={until:4.5};g.attack(p,g.input.aim);advance(g,.4);near(p.state.hohenCharge.progress,active?.6:.4);}
+test('Hohenheim posthumous charge is seventy percent faster without changing ordinary charge',()=>{
+ for(const active of[false,true]){const{g,p}=arena('hohenheim');if(active)p.state.posthumous={until:4.5};g.attack(p,g.input.aim);advance(g,.4);near(p.state.hohenCharge.progress,active?.68:.4);}
  const{g,p}=arena('hohenheim');g.cast(p,'q',g.input.aim);advance(g,.5);near(p.x,43.5);near(skillTargeting(g,p,'q').range,3.5);
 });
 test('Dongbaek builds damage on enemy-hit attacks and preserves it when changing targets',()=>{

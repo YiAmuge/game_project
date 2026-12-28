@@ -65,9 +65,7 @@ export function afterDamage(g,e,t,actual,proc){
 export function basic(g,e,p,d){
  switch(e.key){
  case 'gahwan':
-  for(let i=0;i<2;i++)g.schedule(e,i*.12,()=>rectangle(g,e,d,g.attackRange(e),1.5,43.5));
-  rectangle(g,e,d,3.25,1.5,28.5,t=>{e.state.knockReady??={};if(t.kind!=='champion'||(e.state.knockReady[t.id]||0)<=g.time){e.state.knockReady[t.id]=g.time+2;g.startMotion(t,direction(e,t),2.5,{kind:'knock',source:e});}});
-  return true;
+  rectangle(g,e,d,g.attackRange(e),1.5,160);return true;
  case 'nelly':g.cone(e,d,g.attackRange(e),1.2,210);return true;
  case 'ahab':{
   let primaryBonus=0;
@@ -85,8 +83,8 @@ export function cast(g,e,slot,p,d){
  const s=e.state;
  if(e.key==='gahwan'){
   if(slot==='q'){
-   const len=Math.min(8.2,distance(e,p)),center={x:e.x+d.x*len,y:e.y+d.y*len},rooted=new Set();
-   for(let i=0;i<5;i++)g.schedule(e,i*.13,()=>{area(g,e,center,2.5,39,t=>{g.status(t,'slow',.25,1.5,e);if(t.kind==='champion'&&t.state.contempt?.[e.id]>g.time&&!rooted.has(t.id)&&(s.bindReady?.[t.id]||0)<=g.time){rooted.add(t.id);s.bindReady??={};s.bindReady[t.id]=g.time+5;g.status(t,'root',1,1.5,e);}});g.effects.push({type:'gahwanCut',source:e.id,slot:'q',shape:{kind:'circle',range:2.5},...center,angle:e.facing+(i%2?-.55:.55),r:2.5,theme:e.key,life:.22,maxLife:.22});});
+   const len=Math.min(8.2,distance(e,p)),center={x:e.x+d.x*len,y:e.y+d.y*len};
+   for(let i=0;i<5;i++)g.schedule(e,i*.13,()=>{area(g,e,center,2.5,39,t=>{if(t.state?.contempt?.[e.id]>g.time)g.status(t,'slow',.5,2,e);else g.status(t,'slow',.25,1.5,e);});g.effects.push({type:'gahwanCut',source:e.id,slot:'q',shape:{kind:'circle',range:2.5},...center,angle:e.facing+(i%2?-.55:.55),r:2.5,theme:e.key,life:.22,maxLife:.22});});
   }else{
    Gahwan.cast(g,e,d);
   }

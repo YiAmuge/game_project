@@ -44,8 +44,8 @@ test('false orders do not heal the consuming champion on lethal hits or during d
  const{g,p}=arena('yan'),t=hero(g),a=hero(g,'faust',0,40,28);a.hp-=1000;Yan.mark(g,p,t);const hp=a.hp;g.deal(a,t,200000,{fixed:true});near(a.hp-hp,0);assert.equal(t.alive,false);near(a.kills,1);
  const second=hero(g);p.state.ominous=6;g.cast(p,'r',p);p.hp-=500;Yan.mark(g,p,second);const old=p.hp;g.deal(p,second,1,{fixed:true});near(p.hp-old,0);g.deal(p,second,1,{fixed:true});near(p.hp-old,0);
 });
-test('Yan reaches seven on full charge, gains temporary armor, and moves faster during tactical barrage',()=>{
- const{g,p}=arena('yan'),t=hero(g,'faust',1,47.4),armor=g.armor(p),speed=g.speed(p);g.attack(p,t);near(g.armor(p),armor*1.065);run(g,1.5);near(Yan.chargeShape(g,p,t).range,7);Yan.release(g,p,t);assert.ok(t.hp<100000);near(g.armor(p),armor);g.cast(p,'q',{x:48,y:25});near(g.speed(p),speed*1.12);run(g,1.81);near(g.speed(p),speed);
+test('Yan reaches seven on full charge, gains temporary armor, and retains normal movement during tactical charge',()=>{
+ const{g,p}=arena('yan'),t=hero(g,'faust',1,47.4),armor=g.armor(p),speed=g.speed(p);g.attack(p,t);near(g.armor(p),armor*1.065);run(g,1.5);near(Yan.chargeShape(g,p,t).range,7);Yan.release(g,p,t);assert.ok(t.hp<100000);near(g.armor(p),armor);g.cast(p,'q',{x:48,y:25});near(g.speed(p),speed);run(g,1.81);near(g.speed(p),speed);
 });
 test('distorted sword has a damaging stunned inner area and the unchanged slowed outer area',()=>{
  const{g,p}=arena('yan');p.state.ominous=6;g.cast(p,'r',p);const inner=hero(g,'faust',1,46),outer=hero(g,'faust',1,49);g.cast(p,'q',{x:45,y:25});run(g,1.76);

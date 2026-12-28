@@ -88,9 +88,9 @@ test('Gahwan waits 1.5 seconds then hits every enemy champion in the forward hal
   for(const target of[c,d,ally,minion])near(target.hp,target.maxHp);assert.equal(g.pending.length,0);
  }
 });
-test('existing contempt adds 100 damage, fifteen-percent power and armor weakness, and a half-second stun',()=>{
+test('existing contempt adds 100 damage, fifteen-percent power and armor weakness, and a 1.2-second stun',()=>{
  const {g,p}=arena('gahwan'),t=hero(g);t.armor=40;Gahwan.contempt(g,p,t);const power=g.combatPower(t);g.cast(p,'r',g.input.aim);run(g,1.76);
- near(t.maxHp-t.hp,damage(g,p,450)*1.12/1.4);near(g.combatPower(t),power*.85);near(g.armor(t),34);near(g.stat(t,'stun'),1);run(g,.5);near(g.stat(t,'stun'),0);run(g,2.51);near(g.armor(t),40);near(g.combatPower(t),power);
+ near(t.maxHp-t.hp,damage(g,p,450)*1.12/1.4);near(g.combatPower(t),power*.85);near(g.armor(t),34);near(g.stat(t,'stun'),1);run(g,.96);near(g.stat(t,'stun'),0);run(g,2.05);near(g.armor(t),40);near(g.combatPower(t),power);
 });
 test('Gahwan ultimate marks shielded hits but never marks or slows an invulnerable target',()=>{
  const {g,p}=arena('gahwan'),immune=hero(g),shielded=hero(g,1,44);immune.invulnerableUntil=10;g.addShield(shielded,1000,'test-shield',10);
@@ -100,7 +100,7 @@ test('Gahwan ultimate marks shielded hits but never marks or slows an invulnerab
 test('contempt prevents gaze from every caster and gaze resumes after contempt expires',()=>{
  const {g,p}=arena('gahwan'),t=hero(g),other=hero(g,0,40,42,'gahwan');for(let i=0;i<5;i++)g.deal(p,t,1,{fixed:true});
  assert.ok(Gahwan.hasContempt(g,t));for(let i=0;i<8;i++){g.deal(p,t,1,{fixed:true});g.deal(other,t,1,{fixed:true});}assert.deepEqual(t.state.gaze,{});
- g.time=3.01;g.deal(p,t,1,{fixed:true});near(t.state.gaze[p.id].n,1);near(debuffBadges(g,t).find(b=>b.kind==='gaze').stacks,1);
+ g.time=5.01;g.deal(p,t,1,{fixed:true});near(t.state.gaze[p.id].n,1);near(debuffBadges(g,t).find(b=>b.kind==='gaze').stacks,1);
 });
 test('interrupting Gahwan concentration prevents the later strike and clears the weapon charge',()=>{
  for(const action of['stun','silence','death']){const {g,p}=arena('gahwan'),t=hero(g);g.cast(p,'r',t);run(g,.5);if(action==='death')g.kill(p,t);else g.status(p,action,1,2,t);run(g,2);near(t.hp,t.maxHp);assert.equal(p.state.gahwanR,undefined);assert.equal(gahwanSlash(g,p),null);}

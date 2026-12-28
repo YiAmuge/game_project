@@ -16,7 +16,7 @@ export function validate(g,e,slot,p){
 export function beforeBasic(){return true;}
 export function basic(g,e,p,d){
  if(e.key==='kim'){
-  if(e.state.followSlashUntil>g.time){e.state.kimWideSlashSerial=e.attackSerial;delete e.state.followSlashUntil;let hit=false;g.cone(e,d,g.attackRange(e)*1.2*1.08,1.9*1.3*1.2*1.08,270,(_,actual,absorbed)=>{if(actual+absorbed>0)hit=true;});if(hit)g.addShield(e,150,`draw-${e.id}`,3);}
+  if(g.buff(e,'salju')||e.state.followSlashUntil>g.time){e.state.kimWideSlashSerial=e.attackSerial;delete e.state.followSlashUntil;let hit=false;g.cone(e,d,g.attackRange(e)*1.2*1.08,1.9*1.3*1.2*1.08,270,(_,actual,absorbed)=>{if(actual+absorbed>0)hit=true;});if(hit)g.addShield(e,150,`draw-${e.id}`,3);}
   else{delete e.state.kimWideSlashSerial;e.state.followSlashUntil=g.time+1.2;for(let i=0;i<3;i++)g.schedule(e,i*.1,()=>g.cone(e,d,g.attackRange(e),1.2*1.3,75));}return true;
  }
  if(e.key==='ppui'){

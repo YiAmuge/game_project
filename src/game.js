@@ -142,7 +142,7 @@ export class Game {
     if(!bush||e.exposedUntil>this.time||e.revealedUntil>this.time||this.time-e.lastCombat<=1.25)return true;
     return this.champions(team).some(a=>a.alive&&!this.hidden(a)&&(distance(a,e)<=2.5||this.bushAt(a)?.id===bush.id));
   }
-  stat(e,key) { if(Buffet.storm(this,e)&&Buffet.CONTROL_KEYS.has(key))return 0;if(Yan.barraging(this,e)&&['stun','root','silence','slow','disarm','taunt','captured','netCapture'].includes(key))return 0;const s=e.status[key];return s?.until>this.time?s.amount*(s.decayAt!==undefined?Math.max(0,(s.until-this.time)/(s.until-s.decayAt)):1):0; }
+  stat(e,key) { if(Buffet.storm(this,e)&&Buffet.CONTROL_KEYS.has(key))return 0;const s=e.status[key];return s?.until>this.time?s.amount*(s.decayAt!==undefined?Math.max(0,(s.until-this.time)/(s.until-s.decayAt)):1):0; }
   buffValue(e,key,value=1){return this.buff(e,key)?value*(e.buffPotency?.[key]??1):0;}
   baseSpeed(e){return championBaseSpeed(e.key);}
   buff(e,key) { if(AhabEgo.active(e)&&['ahabOrder','ahabCover'].includes(key))return false; if(key==='donLifesteal'&&e.key==='don'&&Bough.active(e))return true; if(RIVAL_REWARDS[key]&&e.rivalReward===key)return true;return key==='queequegUlt'?(e.buffs?.queequegUlt>this.time||e.buffs?.queequegLinkedUlt>this.time):key==='sewingStitches'?e.kind==='champion'&&Boolean(this.sewingTeams[e.team]):e.buffs?.[key]>this.time; }
@@ -161,7 +161,7 @@ export class Game {
   startMotion(e,d,len,{speed=RULES.dashSpeed,maxSpeed=RULES.dashSpeed,kind='dash',onStep,onComplete,onCollision,ignoreWalls=false,minDuration=0,follow=null,stopDistance=0,arcHeight=1.1,phaseEnemies=false,phaseNonChampions=false,phaseCreeps=false,source,actionTag,forcedMaxSpeed=RULES.knockSpeed}={}){
     if(!e.alive||['boss','sewingKing'].includes(e.camp)||!['champion','minion','neutral','trooper'].includes(e.kind)||e.returning)return false;
     const forced=kind==='knock';
-    if(forced&&(e.state?.warpUntil>this.time||Buffet.storm(this,e)||GuboUltimate.guarded(this,e)||e.invulnerableUntil>this.time||e.ccImmuneUntil>this.time||this.debuffImmune(e)||e.state?.donCharge||Yan.barraging(this,e)))return false;
+    if(forced&&(e.state?.warpUntil>this.time||Buffet.storm(this,e)||GuboUltimate.guarded(this,e)||e.invulnerableUntil>this.time||e.ccImmuneUntil>this.time||this.debuffImmune(e)||e.state?.donCharge))return false;
     if(forced&&Augments.interceptCC(this,e,'knock',1,len/Math.max(1,speed)))return false;
 
     if(forced&&e.state?.kromerHeldBy){const owner=this.units.find(a=>a.id===e.state.kromerHeldBy);if(owner)Kromer.release(this,owner);}
@@ -196,7 +196,7 @@ export class Game {
     return {x:e.x,y:e.y};
   }
   recall(e,{mode='auto'}={}){
-    if(e.state.warpUntil>this.time||e.state.paintUntil>this.time||Bough.storm(this,e)||Maxim.rushing(e))return false;
+    if(e.state.punchUntil>this.time||e.state.yanBarrage||e.state.warpUntil>this.time||e.state.paintUntil>this.time||Bough.storm(this,e)||Maxim.rushing(e))return false;
     if(e.state.kromerGrab)return false;
     if(e.recall||Infiltration.absent(e)){this.cancelRecall(e);return true;}
     if(e.state?.warpUntil>this.time||e.kind!=='champion'||!e.alive||e.state.posthumous||e.motion||this.hidden(e)||this.stat(e,'stun')||e.channelUntil>this.time||this.winner!==null)return false;
@@ -243,7 +243,7 @@ export class Game {
   powerWeak(e){return Math.max(this.stat(e,'weak'),this.stat(e,'yanLock'),Math.max(0,...Object.values(e.state?.ishmaelWeak||{}).filter(v=>v.until>this.time).map(v=>v.stacks))*.02);}
   desireEfficiency(e,stat='health'){if(e.key!=='dongrang')return 1;const extra=Math.max(0,this.unconvertedPowerScale(e)*(1+this.buffValue(e,'power',.12))*(this.buff(e,'marks')?1.12:1)-1);return 1+extra*(stat==='armor'?.1:.3);}
   syncDesire(e){if(e.key!=='dongrang'&&!Effects.convertsPower(e)||e.kind!=='champion')return;const ratio=e.maxHp>0?e.hp/e.maxHp:1,next=this.maxHp(e);e.maxHp=next;if(e.alive)e.hp=Math.min(next,Math.max(0,ratio*next));}
-  armor(e){const armor=(e.armor||0)+(e.key==='rudolph'?(e.rudolphReturns||0):0)+(e.state?.gahwanR?GAHWAN.chargeArmor:0)+(Ezra.ultimate(this,e)?Ezra.EZRA.rArmor:0)+(e.kind==='champion'&&e.key==='queequeg'?12*(V08.endurance(e)):0)+this.buffValue(e,'tetherArmor',30)+(e.key==='dongbaek'&&e.aCd>0?10:0);return ((100+armor)*(1+Augments.resentment(e)+Augments.armorRate(this,e))*(1+this.buffValue(e,'chainArmor',.1))*(1+this.buffValue(e,'tetherGuard',.1))*(AhabEgo.ordersActive(e)&&e.state.order==='guard'?1.12:1)*(Yan.distorted(this,e)?1.12:1)*(this.buff(e,'faustUlt')?1+.1*(e.ultStacks||0):1)*(this.buff(e,'queegAttack')?1.07:1)*(e.state?.donCharge?1.5:1)*(e.key==='heathcliff'&&e.state.chargeAt!==undefined?1+HEATH.chargeArmor:1)*(this.buff(e,'heathUlt')?1+HEATH.ultimateArmor:1)*(1+this.buffValue(e,'hongluCare',.07))-100)*this.desireEfficiency(e,'armor')*(e.key==='yan'&&e.state.yanCharge?1+Yan.YAN.chargeArmor:1)*(Sora.ego(this,e)?Effects.roundStat(e,Sora.SORA.egoArmor):1)*(1+Ezra.ammoBonus(e))*(1-this.stat(e,'armorWeak'))*(1+Mei.armorRate(this,e))*(e.state?.heatUntil>this.time?1.1:1)*Effects.armorMultiplier(e);}
+  armor(e){const armor=(e.armor||0)+(e.key==='rudolph'?(e.rudolphReturns||0):0)+(e.state?.gahwanR?GAHWAN.chargeArmor:0)+(Ezra.ultimate(this,e)?Ezra.EZRA.rArmor:0)+(e.kind==='champion'&&e.key==='queequeg'?12*(V08.endurance(e)):0)+this.buffValue(e,'tetherArmor',30)+(e.key==='dongbaek'&&e.aCd>0?10:0);return ((100+armor)*(1+Augments.resentment(e)+Augments.armorRate(this,e))*(1+this.buffValue(e,'chainArmor',.1))*(1+this.buffValue(e,'tetherGuard',.1))*(AhabEgo.ordersActive(e)&&e.state.order==='guard'?1.12:1)*(Yan.distorted(this,e)?1.12:1)*(this.buff(e,'faustUlt')?1+.1*(e.ultStacks||0):1)*(this.buff(e,'queegAttack')?1.07:1)*(e.state?.donCharge?1.5:1)*(e.key==='heathcliff'&&e.state.chargeAt!==undefined?1+HEATH.chargeArmor:1)*(this.buff(e,'heathUlt')?1+HEATH.ultimateArmor:1)*(1+this.buffValue(e,'hongluCare',.07))-100)*this.desireEfficiency(e,'armor')*(e.key==='yan'&&e.state.yanCharge?1+Yan.YAN.chargeArmor:1)*(Sora.ego(this,e)?Effects.roundStat(e,Sora.SORA.egoArmor):1)*(1+Ezra.ammoBonus(e))*(1-this.stat(e,'armorWeak'))*(1+Mei.armorRate(this,e))*(e.state?.heatUntil>this.time?1.1:1)*Effects.armorMultiplier(e)*(1+this.buffValue(e,'tacticalReload',.15));}
   rewindCooldowns(e,seconds){e.aCd=Math.max(0,(e.aCd||0)+seconds);if(Number.isFinite(e.state.reserve?.ready))e.state.reserve.ready=Math.max(this.time,e.state.reserve.ready+seconds);for(const stock of Object.values(e.state.boughStocks||{}))if(Number.isFinite(stock.ready))stock.ready=Math.max(this.time,stock.ready+seconds);e.qCd=Math.max(0,e.qCd+seconds);e.rCd=Math.max(0,e.rCd+seconds);for(const key of ['denisStockReady','meiRReady','yiReady','knifeReady','treeReady','egoQReady','ppuiReady','mosesReady'])if(Number.isFinite(e.state[key]))e.state[key]=Math.max(this.time,e.state[key]+seconds);if(['nelly','dongrang'].includes(e.key))e.state.qDelayUntil=Math.max(this.time,e.state.qDelayUntil||0)+seconds;}
   attackStyle(e){if(Buffet.active(e))return 'whip';if(Sora.ego(this,e))return 'sweep';return e.key==='ezra'?Ezra.weapon(this,e).style:CHAMPIONS[e.key]?.attackStyle;}
   passiveCooldown(e){if(Buffet.active(e))return Math.max(0,(e.buffetRescueReady||0)-this.time);
@@ -254,7 +254,7 @@ export class Game {
   attackInterval(e){if(this.buff(e,'salju'))return .5;if(Buffet.active(e))return Buffet.storm(this,e)?.5:.7;if(e.key==='denis')return 1;if(e.key==='nikolai')return Nikolai.empowered(this,e)?.5:.9;if(Effects.soleil(e))return 1;if(e.key==='maxim')return MAXIM.interval;if(e.key==='mei')return MEI.interval;if(AhabEgo.active(e))return .2;if(e.key==='moses')return Moses.MOSES.interval;if(Nosferatu.bloodfiend(this,e))return combatSeconds(Nosferatu.NOSFERATU.rAttackEvery);const c=CHAMPIONS[e.key];return combatSeconds(c.attackTime*(c.attackTime<=RULES.fastAttackThreshold?1:RULES.attackIntervalMultiplier));}
   reloadPaused(e){if(e.key==='denis'&&(e.state.denisBurst))return true;if(Effects.soleil(e))return Boolean(e.state.soleilCharge);if(Ppui.stormActive(this,e)||e.key==='dongbaek'&&this.stat(e,'disarm'))return true;if(e.key==='dongbaek'&&e.state.usedPetal&&e.attackCd>0)return false;if(Sora.ego(this,e)||e.key==='alisa'&&this.buff(e,'alisaReload'))return false;if(e.key==='sinclair'&&this.buff(e,'marks')||e.key==='myo'&&this.buff(e,'rabbitFrenzy'))return false;return e.attackCd>1e-8||Boolean(e.state.donCharge)||e.player&&this.input.fire&&(e.ammo>=1||e.key==='dongbaek'&&(e.state.petals??3)>0)&&!this.stat(e,'stun')&&!this.stat(e,'disarm')&&!e.motion;}
   ammoCap(e){return Skills.ammoCap(this,e);}
-  attackRange(e){if(Buffet.active(e))return (Buffet.storm(this,e)?8:6.5)+Augments.rangeBonus(e);if(Nikolai.empowered(this,e))return 2.5+Augments.rangeBonus(e);if(Effects.soleil(e))return e.state.soleilGarde||e.state.soleilCharge&&this.time-e.state.soleilCharge.at>=1.5?6:3;if(AhabEgo.active(e))return 9;if(e.key==='moses')return Moses.breath(this,e).range;if(e.key==='ezra')return Ezra.weapon(this,e).range+Augments.rangeBonus(e);if(e.key==='hohenheim')return Hohenheim.attackRange(this,e);return ((Sora.ego(this,e)?Sora.SORA.egoRadius:e.range)+(e.key==='yi'&&this.buff(e,'ogamdo')?1:0))*(e.key==='gregor'&&this.buff(e,'mutant')?1.3:1)+Augments.rangeBonus(e)+Bough.fistBonus(this,e);}
+  attackRange(e){if(Buffet.active(e))return (Buffet.storm(this,e)?8:6.5)+Augments.rangeBonus(e);if(Nikolai.empowered(this,e))return 3.6+Augments.rangeBonus(e);if(Effects.soleil(e))return e.state.soleilGarde||e.state.soleilCharge&&this.time-e.state.soleilCharge.at>=1.5?6:3;if(AhabEgo.active(e))return 9;if(e.key==='moses')return Moses.breath(this,e).range;if(e.key==='ezra')return Ezra.weapon(this,e).range+Augments.rangeBonus(e);if(e.key==='hohenheim')return Hohenheim.attackRange(this,e);return ((Sora.ego(this,e)?Sora.SORA.egoRadius:e.range)+(e.key==='yi'&&this.buff(e,'ogamdo')?1:0))*(e.key==='gregor'&&this.buff(e,'mutant')?1.3:1)+Augments.rangeBonus(e)+Bough.fistBonus(this,e);}
   bonusStats(e){
     const power=this.powerScale(e)*Skills.damageBonus(this,e,{hp:e.hp,maxHp:e.maxHp})*(!['dongrang','moses'].includes(e.key)&&!Effects.convertsPower(e)&&this.buff(e,'marks')?1.12:1)*(1-this.powerWeak(e));
     return {power:Math.round((power-1)*100),health:Math.round((e.maxHp/this.baseHealth(e)-1)*100+1e-8),speed:Math.round((this.speed(e)/(Buffet.active(e)?4:championBaseSpeed(e.key))-1)*100),haste:Math.round(this.haste(e)*100),reload:Math.round((e.key==='ezra'?Ezra.reloadMultiplier(this,e)-1:Buffet.active(e)?.6/this.reloadInterval(e)-1:e.key==='denis'?1.2/this.reloadInterval(e)-1:e.key==='maxim'?MAXIM.reload/this.reloadInterval(e)-1:e.key==='jamila'?this.reloadMultiplier(e)-1:RULES.reload[Skills.reloadGrade(e)]/this.reloadInterval(e)-1)*100)};
@@ -275,7 +275,7 @@ export class Game {
     mult+=Maxim.speedBonus(this,e)+Effects.nellyRate(this,e)+Effects.links(this,e)*.15;
     mult+=this.buffValue(e,'arcanaStride',Queen.QUEEN.qSpeed)+(Nosferatu.bloodfiend(this,e)?.5:0);
     if(e.key==='gregor'&&this.buff(e,'mutant'))mult+=.1;
-    if(Yan.barraging(this,e))mult+=Yan.YAN.qSpeed;
+
     if(Sora.ego(this,e))mult+=Effects.soraValue(e,.1);
     if(this.buff(e,'rabbitHunt'))mult+=(e.state.rabbitStacks||0)*.2;
     mult+=this.buffValue(e,'rabbitFrenzy',.4);
@@ -292,7 +292,7 @@ export class Game {
     if(Augments.has(e,'blackOrb'))mult+=.1;mult+=this.buffValue(e,'ampuleStride',.3);
 
     mult+=this.buffValue(e,'resolve',.25)+this.buffValue(e,'infiltrationStride',.1);
-    mult+=Nikolai.speedBonus(this,e)+this.buffValue(e,'salju',.2)+this.buffValue(e,'passion',.3)+this.buffValue(e,'neutralize',e.state?.neutralSpeed||0);mult+=this.buffValue(e,'marks',.15)+(Bough.storm(this,e)?.2:0);
+    mult+=this.buffValue(e,'tacticalReload',.15)+Nikolai.speedBonus(this,e)+this.buffValue(e,'salju',.2)+this.buffValue(e,'passion',.3)+this.buffValue(e,'neutralize',e.state?.neutralSpeed||0);mult+=this.buffValue(e,'marks',.15)+(Bough.storm(this,e)?.2:0);
     mult+=this.buffValue(e,'ishmaelShield',.2)+this.buffValue(e,'hongluCare',.07);
     mult+=this.buffValue(e,'heathUlt',.35)+this.buffValue(e,'ishmaelSurvive',.25);
     mult+=this.buffValue(e,'executedHaste',.4);
@@ -304,7 +304,7 @@ export class Game {
     const minimum=queenSlow>0?.01:.5;
     return clamp(Math.max(this.buff(e,'rabbitFrenzy')?4:0,base*mult),base*minimum,base*(1.6+Maxim.speedBonus(this,e)))*Maxim.startupFactor(this,e)*(e.state.alisaUltimateChannel||e.state.gahwanR?.5:Effects.movableChannel(e)&&e.key==='marton'?.8:1)*(e.key==='kim'&&carried(this,e)?.9:1)*(e.key==='kromer'&&carried(this,e)?.75:1)*(e.key==='yan'&&e.state.yanCharge?.9:1)*(e.key==='hohenheim'&&e.state.hohenCharge?.8:1)*(e.state.donCharge?.9:1)*(e.state.gregorPulls?.length?.8:1)*(1-.99*clamp(((e.state.chainRecoveryUntil||0)-this.time)/.275,0,1));
   }
-  reloadRate(e){if(Buffet.active(e))return Buffet.storm(this,e)?0:this.reloadPaused(e)?.3:1;if(Nikolai.empowered(this,e)&&this.reloadPaused(e))return .3;if(e.key==='mei'&&e.state.meiCombo)return 0;if(AhabEgo.active(e))return 0;return (this.reloadPaused(e)?Math.max(0,Augments.has(e,'reloadStacks')&&e.state.augReloadStacks>=5?.15:0):1)*(e.key==='dongbaek'&&e.state.usedPetal&&e.attackCd>0?.5:1);}
+  reloadRate(e){if(Buffet.active(e))return Buffet.storm(this,e)?0:this.reloadPaused(e)?.3:1;if(this.buff(e,'sentence')&&this.reloadPaused(e))return .5;if(Nikolai.empowered(this,e)&&this.reloadPaused(e))return .3;if(e.key==='mei'&&e.state.meiCombo)return 0;if(AhabEgo.active(e))return 0;return (this.reloadPaused(e)?Math.max(0,Augments.has(e,'reloadStacks')&&e.state.augReloadStacks>=5?.15:0):1)*(e.key==='dongbaek'&&e.state.usedPetal&&e.attackCd>0?.5:1);}
   discipline(e){return this.shield(e)>0&&e.shields.some(s=>s.value>0&&s.until>this.time&&s.source.startsWith('sword-'));}
   haste(e) { return Math.max(0,upgradeRate(e,'haste')+this.buffValue(e,'sentence',.15)+(Bough.active(e)?.05:0)+Effects.nellyRate(this,e)+Bough.voyage(e)*.025+(Augments.has(e,'carrier')?.03:0)+this.extraRate(e)+(this.discipline(e)?.12:0)+this.buffValue(e,'augBattleHaste',.25)+(Augments.has(e,'forceBattery')?.1:0)-this.stat(e,'hasteWeak')); }
   extraRate(e){return (e.key==='ryoshu'&&this.time-e.lastCombat>=2?.2:0)+this.buffValue(e,'ishmaelSurvive',.2)+(this.buff(e,'coins')?(e.state.coinHeads||0)*(e.state.jackpot?.16:.08):0)+this.buffValue(e,'mosesWhite',.2)+Moses.passiveRate(this,e);}
@@ -329,7 +329,7 @@ export class Game {
     if(Buffet.storm(this,e)&&Buffet.CONTROL_KEYS.has(key))return;
     source??=this.actionSource;
     if(e.state?.warpUntil>this.time||!e.alive||Infiltration.absent(e)||this.training&&e===this.player&&this.practice.invincible||e.returning||this.debuffImmune(e)||e.ccImmuneUntil>this.time||e.invulnerableUntil>this.time||GuboUltimate.guarded(this,e))return;
-    if(Yan.barraging(this,e)&&['stun','root','silence','slow','disarm','taunt','captured','netCapture'].includes(key))return;
+    if(this.buff(e,'ishmaelShield')||this.buff(e,'yanGuard'))seconds*=.5;
 
     if(e.key==='meursault'&&['root','stun'].includes(key)){this.status(e,'silence',amount,seconds,source);return;}
     if(Augments.interceptCC(this,e,key,amount,seconds))return;
@@ -368,7 +368,7 @@ export class Game {
       if(target.kind==='champion') {
         if(target.key==='heathcliff'&&source.hp/source.maxHp>target.hp/target.maxHp)amount*=.9;
         if(this.buff(target,'resolve'))amount*=1-this.buffValue(target,'resolve',.3);
-        if(Yan.barraging(this,target))amount*=.7;
+        if(this.buff(target,'yanGuard'))amount*=.8;
         if(target.key==='myo'&&this.buff(target,'rabbitFrenzy')&&target.motion?.kind==='dash'&&target.motion.actionKind==='basic')amount*=.5;
 
       }
@@ -540,7 +540,7 @@ export class Game {
       const d=direction(e,target);
       if(distance(e,target)<=range+target.radius&&d.x*dir.x+d.y*dir.y+1e-8>=Math.cos(angle/2)&&this.clearLine(e,target)) {const shield=this.shield(target),actual=this.deal(e,target,damage,{sound});onHit(target,actual,Math.max(0,shield-this.shield(target)));}
     }
-    if(visual)this.effects.push({source:e.id,damageKind:e.actionKind||'basic',slot:e.actionKind==='skill'?e.castSlot:undefined,shape:{kind:'cone',range,spread:angle,angle:Math.atan2(dir.y,dir.x)},type:['thrust','punch','whip','flame'].includes(this.attackStyle(e))?'thrust':'slash',x:e.x,y:e.y,angle:Math.atan2(dir.y,dir.x),spread:angle,r:range,color:e.key==='gregor'?CHAMPIONS[e.key].color:e.team===0?'#bce5e5':'#eaa39c',theme:e.key,side:(e.attackSerial||0)%2?1:-1,life:.28,maxLife:.28});
+    if(visual)this.effects.push({exact,source:e.id,damageKind:e.actionKind||'basic',slot:e.actionKind==='skill'?e.castSlot:undefined,shape:{kind:'cone',range,spread:angle,angle:Math.atan2(dir.y,dir.x)},type:['thrust','punch','whip','flame'].includes(this.attackStyle(e))?'thrust':'slash',x:e.x,y:e.y,angle:Math.atan2(dir.y,dir.x),spread:angle,r:range,color:e.key==='gregor'?CHAMPIONS[e.key].color:e.team===0?'#bce5e5':'#eaa39c',theme:e.key,side:(e.attackSerial||0)%2?1:-1,life:.28,maxLife:.28});
   }
   addMark(e,n=1) {
     if(e.key==='sinclair'&&this.buff(e,'marks'))return;
@@ -549,7 +549,7 @@ export class Game {
   }
   attack(e,point,options={}) {return this.action(e,'basic',()=>this.attackAction(e,point,options));}
   attackAction(e,point,options={}) {
-    if(e.state.warpUntil>this.time||e.state.paintUntil>this.time||Bough.storm(this,e)||Maxim.rushing(e))return false;
+    if(e.state.punchUntil>this.time||e.state.yanBarrage||e.state.warpUntil>this.time||e.state.paintUntil>this.time||Bough.storm(this,e)||Maxim.rushing(e))return false;
     if(e.aiThinking&&point?.kind&&!BotAI.safeTowerTarget(this,e,point))return false;
     if(!e.alive||this.winner!==null)return false;
     if(this.stat(e,'taunt')&&!options.taunted)return false;
@@ -589,7 +589,7 @@ export class Game {
   castAction(e,slot,point,options={}) {
     if(Maxim.rushing(e))return false;
     if(Bough.storm(this,e)&&slot!=='r')return false;
-    if(!['a','q','r'].includes(slot)||!point||e.state.warpUntil>this.time&&slot!=='a'||e.state.paintUntil>this.time&&slot!=='q')return false;
+    if(e.state.punchUntil>this.time||e.state.yanBarrage||!['a','q','r'].includes(slot)||!point||e.state.warpUntil>this.time&&slot!=='a'||e.state.paintUntil>this.time&&slot!=='q')return false;
     if(e.aiThinking&&V08.movementSkill(e,slot)&&!BotAI.safeTowerPoint(this,e,point))return false;
     if(Jamila.infiltrationUltimate(this,e,slot))return Jamila.deployFromInfiltration(this,e,slot);
     if(e.key==='mei'&&slot==='q'&&Mei.recast(this,e))e.state.meiKickFacing=e.facing;
@@ -597,10 +597,10 @@ export class Game {
     point=castPoint(e,point,skillTargeting(this,e,slot),this.bounds);if(V08.movementSkill(e,slot))point=trapPoint(this,e,point);
     if(this.training&&e===this.player)Training.refreshOptions(this);
     if(e.state.buffetAwakening)return false;const recast=Skills.canRecast(this,e,slot);
-    const duringHeathLeap=e.key==='heathcliff'&&slot==='r'&&e.motion?.actionTag==='heathQ';const cleansing=['meursault','don'].includes(e.key)&&slot==='a',duringHarpoon=e.key==='ishmael'&&slot==='a'&&Boolean(e.state.ishmaelCast);
+    const duringHeathLeap=e.key==='heathcliff'&&['a','r'].includes(slot)&&e.motion?.actionTag==='heathQ';const cleansing=['meursault','don'].includes(e.key)&&slot==='a',duringHarpoon=e.key==='ishmael'&&slot==='a'&&Boolean(e.state.ishmaelCast);
     if(e.state.ahabUlt||this.stat(e,'taunt')&&!cleansing||e.state.posthumous&&slot==='r')return false;
     if(!e.alive||e.motion&&!(cleansing&&e.motion.forced)&&!duringHeathLeap||this.hidden(e)||this.stat(e,'stun')&&!cleansing||e.channelUntil>this.time&&!duringHarpoon&&!(slot==='a'&&e.key==='queen'&&recast)&&!Queen.channelRecast(this,e,slot)||(e[slot+'Cd']>0&&!recast)||this.winner!==null)return false;
-    if(this.stat(e,'silence')&&!cleansing&&!(slot==='a'&&e.key==='rudolph'&&e.state.exhaustedUntil>this.time&&e.status.silence?.theme==='rudolph'))return false;
+    if(this.stat(e,'silence')&&!cleansing&&!(slot==='q'&&e.key==='rudolph'&&e.state.exhaustedUntil>this.time&&e.status.silence?.theme==='rudolph'))return false;
     if(!Skills.validateSkill(this,e,slot,point,options))return false;
     this.cancelRecall(e);const c=CHAMPIONS[e.key],d=this.aim(e,point); if(!recast)e[slot+'Cd']=this.cooldown(e,slot);
     if(Skills.isOffensive(e,slot))e.lastAttackAt=this.time;
@@ -798,6 +798,7 @@ export class Game {
       if(z.kind==='mirror'||!z.kind&&z.source?.key==='yi'){Yi.updateZone(this,z);continue;}
       if(z.until<=this.time)continue;
       if(z.kind&&z.kind!=='mirror'){
+        if(z.kind==='current'){Aux.drift(this,z,dt);continue;}
         if(z.kind==='electricBloom'){Hohenheim.updateZone(this,z,dt);continue;}
         if(z.anchor){if(!z.anchor.alive){z.until=this.time;continue;}z.x=z.anchor.x;z.y=z.anchor.y;}
         if(z.kind==='waterfall'&&z.moving){const b=this.bounds;z.x=clamp(z.x+z.d.x*1.5*dt,b.x,b.x+b.w);z.y=clamp(z.y+z.d.y*1.5*dt,b.y,b.y+b.h);}

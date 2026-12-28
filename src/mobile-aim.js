@@ -49,7 +49,14 @@ export function mobileAutoAim(g,e,slot='basic',{category,targetId,movement}={}){
   return{point:target?{x:target.x,y:target.y}:{x:e.x+Math.cos(e.facing||0)*range,y:e.y+Math.sin(e.facing||0)*range},target,manualFallback:false,mode:'auto',unavailable:Boolean(category&&!target)};
  }
  const allies=g.champions(e.team).filter(t=>t!==e&&visible(t)),wounded=prioritize(allies.filter(t=>t.hp<t.maxHp).sort((a,b)=>healthOrder(a)-healthOrder(b)||order(a,b)));
- const allyCandidates=[];if(e.key==='ppui'&&!e.buffet&&slot==='q')allyCandidates.push(...[e,...allies].filter(t=>inRange(t)&&t.hp<t.maxHp).sort((a,b)=>healthOrder(a)-healthOrder(b)));
+ const allyCandidates=[];
+ if(e.key==='ppui'&&!e.buffet&&slot==='q'){
+  const controlled=t=>t.motion?.forced||['stun','root','captured','slow','silence','taunt','disarm','netCapture'].some(k=>g.stat(t,k)>0);
+  const candidates=[...allies,e].filter(t=>inRange(t));
+  const priority=t=>(controlled(t)?0:4)+(t.hp<t.maxHp?0:2)+(t===e?1:0);
+  const target=candidates.sort((a,b)=>priority(a)-priority(b)||healthOrder(a)-healthOrder(b)||order(a,b))[0]||e;
+  return {point:castPoint(e,target,spec,g.bounds),target,mode:'auto'};
+ }
  let target;
 
  if(!category&&e.key==='gubo'&&['basic','r'].includes(slot))allyCandidates.push(...prioritize(allies.filter(t=>g.canGuboHitAlly(e,t)).sort(order)));

@@ -38,7 +38,7 @@ export function basic(g,e,p,d){
   if(e.state.usedPetal&&e.state.petals===0)e.status.disarm={amount:1,until:g.time+(Effects.empowered(e)?1.75:2.85),theme:e.key};
   g.effects.push({source:e.id,damageKind:'basic',type:'petalFan',x:e.x,y:e.y,angle:Math.atan2(d.y,d.x),spread:basicFanAngle(e.key),r:g.attackRange(e),shape:{kind:'cone',range:g.attackRange(e),spread:basicFanAngle(e.key),angle:Math.atan2(d.y,d.x)},theme:e.key,life:.48,maxLife:.48});return true;
  }
- if(e.key==='dongrang'){for(const z of g.zones)if(z.kind==='desireTree'&&z.source===e&&z.golden&&z.until>g.time&&distance(e,z)<=g.attackRange(e)&&g.clearLine(e,z)){const v=direction(e,z);if(v.x*d.x+v.y*d.y>=Math.cos(basicFanAngle(e.key)/2)){z.until=g.time;g.heal(e,e,e.maxHp*.07,false);}}g.zones=g.zones.filter(z=>z.until>g.time);g.cone(e,d,g.attackRange(e),1.9,260);return true;}
+ if(e.key==='dongrang'){harvestTrees(g,e,g.attackRange(e),d);g.cone(e,d,g.attackRange(e),1.9,260);return true;}
  return false;
 }
 export function cast(g,e,slot,p,d){
@@ -72,4 +72,14 @@ export function takedown(g,e,victim,direct){
 export function tick(g,e){
  if(e.key==='myo'){if(e.state.frenzyWas&&!g.buff(e,'rabbitFrenzy'))e.ammo=Math.min(e.ammo,g.ammoCap(e));e.state.frenzyWas=g.buff(e,'rabbitFrenzy');}
  if(e.key==='dongbaek'){const s=e.state;s.petals??=3;s.petalReady??=Infinity;if(Effects.empowered(e)){while(s.petals<3&&g.time+1e-8>=s.petalReady){s.petals++;s.petalReady=s.petals<3?s.petalReady+3:Infinity;}}else if(s.petals<3&&g.time+1e-8>=s.petalReady){s.petals=3;s.petalReady=Infinity;}}
+}
+
+export function harvestTrees(g,e,range,d){
+ for(const z of g.zones){
+  if(z.kind!=='desireTree'||z.source!==e||!z.golden||z.until<=g.time||distance(e,z)>range||!g.clearLine(e,z))continue;
+  const v=direction(e,z);
+  if(d&&v.x*d.x+v.y*d.y<Math.cos(basicFanAngle(e.key)/2))continue;
+  z.until=g.time;g.heal(e,e,e.maxHp*.07,false);
+ }
+ g.zones=g.zones.filter(z=>z.until>g.time);
 }

@@ -28,7 +28,7 @@ export function tickReload(g,e,dt){
  if(!reloading(e)&&(e.ammo<1||g.time-(e.state.lcaShotAt??-Infinity)>=idleDelay(e)-1e-8))beginReload(g,e);
  const r=e.state.lcaReload;if(!r)return;
  r.progress+=dt*JAMILA.reload/reloadDuration(g,e);e.reloadProgress=reloadFraction(e)*reloadDuration(g,e);
- if(r.progress+1e-8>=JAMILA.reload){e.ammo=cap;delete e.state.lcaReload;e.reloadProgress=0;}
+ if(r.progress+1e-8>=JAMILA.reload){if(r.manual)g.addBuff(e,'tacticalReload',1,{copy:false});e.ammo=cap;delete e.state.lcaReload;e.reloadProgress=0;}
 }
 export function basic(g,e,p,d){
  if(e.key!=='jamila')return false;

@@ -70,7 +70,7 @@ test('new eight basic attacks and abilities execute without NaN state',()=>{
   assert.ok(g.attack(p,t),key+' basic');run(g,.6);p.attackCd=0;
   assert.ok(g.cast(p,'q',t),key+' Q');
   if(key==='heathcliff'){run(g,1.3);assert.ok(releaseHeath(g,p,t));}
-  if(key==='ishmael'){assert.ok(g.cast(p,'a',t));assert.ok(g.cast(p,'a',t));}
+  if(key==='ishmael'){assert.ok(g.cast(p,'a',t));assert.equal(g.cast(p,'a',t),false);}
   run(g,.7);if(key==='don'){assert.ok(Don.release(g,p,t));t.x=p.x+1;t.y=p.y;}
   assert.ok(g.cast(p,'r',t),key+' R');run(g,5.2);
   assert.ok(Number.isFinite(p.hp)&&Number.isFinite(t.hp));assert.ok(p.totalDamage>0,key+' should damage a target');
@@ -79,8 +79,8 @@ test('new eight basic attacks and abilities execute without NaN state',()=>{
 test('Heathcliff held charge releases at full strength after 1.5 seconds',()=>{
  const {g,p,t}=quiet('heathcliff');t.x=35;g.cast(p,'q',t);run(g,1.5);assert.ok(releaseHeath(g,p,t));assert.equal(p.state.chargeAt,undefined);run(g,1);assert.ok(p.x>33);assert.ok(t.hp<t.maxHp);
 });
-test('Ishmael shield detonates on recast and on expiry, and low-health passive has cooldown',()=>{
- const {g,p,t}=quiet('ishmael');g.cast(p,'a',t);assert.ok(g.shield(p)>0);assert.ok(g.cast(p,'a',t));assert.ok(t.hp<t.maxHp);assert.ok(g.stat(t,'stun')>0);
+test('Ishmael shield deals immediate damage without a recast, and low-health passive has cooldown',()=>{
+ const {g,p,t}=quiet('ishmael');g.cast(p,'a',t);assert.ok(g.shield(p)>0);assert.equal(g.cast(p,'a',t),false);assert.ok(t.hp<t.maxHp);assert.equal(g.stat(t,'stun'),0);
  p.qCd=0;p.hp=p.maxHp*.2;g.deal(t,p,1,{fixed:true});assert.ok(g.buff(p,'ishmaelSurvive'));const ready=p.passiveReady;g.deal(t,p,1,{fixed:true});assert.equal(p.passiveReady,ready);
 });
 test('Hong Lu does not copy received buffs or shields to nearby allies',()=>{

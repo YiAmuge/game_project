@@ -117,7 +117,7 @@ export class SkillVFX {
    this.emit(kind,e,e.attackAt,{...s,angle,radius,shape,count:10});
   }
   for(const z of game.zones||[]){
-   if(['waterfall','desireTree','arayashiki'].includes(z.kind)||this.seenZones.has(z))continue;this.seenZones.add(z);if(!visible(z))continue;
+   if(['current','waterfall','desireTree','arayashiki'].includes(z.kind)||this.seenZones.has(z))continue;this.seenZones.add(z);if(!visible(z))continue;
    const element=({waterfall:'water',ice:'ice',desireTree:'wood',electricBloom:'electric'}[z.kind])||'mirror',s=combatStyle(z.source?.key,game,z.source,{kind:'zone',slot:'r',type:z.kind});
    this.emit('explosion',z,game.time,{...s,element,radius:z.r||3,shape:{kind:'circle',range:z.r||3},count:20,light:.09});
   }

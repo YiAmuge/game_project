@@ -36,8 +36,8 @@ test('Gubo ultimate ally kill does not duplicate the passive blast',()=>{
 test('Gahwan converts five gaze stacks and ultimate applies contempt without allowing new gaze',()=>{
  const {g,p,t}=quiet('gahwan');t.x=48;for(let i=0;i<4;i++)g.deal(p,t,1);assert.equal(t.state.gaze[p.id].n,4);g.deal(p,t,1);assert.deepEqual(t.state.gaze,{});assert.ok(t.state.contempt[p.id]>g.time);g.deal(p,t,1);assert.deepEqual(t.state.gaze,{});g.cast(p,'r',t);run(g,1.8);assert.ok(t.state.contempt[p.id]>g.time+2.6);assert.deepEqual(t.state.gaze,{});
 });
-test('Gahwan close knockback cooldown is independent per champion and does not remove close extra damage',()=>{
- const {g,p,t}=quiet('gahwan'),b=enemy(g,42,7.4);t.x=42;g.attack(p,t);close(t.motion.total,2.5);close(b.motion.total,2.5);delete t.motion;delete b.motion;p.attackCd=0;const hp=t.hp;g.attack(p,t);assert.equal(t.motion,undefined);assert.ok(t.hp<hp);g.time=2.01;p.attackCd=0;p.ammo=1;g.attack(p,t);close(t.motion.total,2.5);
+test('Gahwan deals a single equal strike to close and distant champions without pushing',()=>{
+ const {g,p,t}=quiet('gahwan'),b=enemy(g,46,7);t.x=42;g.attack(p,t);const hp=t.hp;assert.ok(hp<10000);run(g,.2);close(t.hp,hp);close(b.hp,hp);assert.ok(!t.motion&&!b.motion);
 });
 test('Nelly mark does fixed 4.5 percent max HP and basic and ultimate triggers both refund Q charge time',()=>{
  for(const ult of [false,true]){const {g,p,t}=quiet('nelly');t.x=41;p.state.knifeCharges=0;p.state.knifeReady=10;p.qCd=10;g.attack(p,t);const hp=t.hp;if(ult)g.cast(p,'r',t);else{p.attackCd=0;g.attack(p,t);}assert.ok(hp-t.hp>=450);close(p.state.knifeReady,5);}
@@ -80,8 +80,8 @@ test('Dongrang ultimate travels four units at visible speed and preserves its tr
 test('Ishmael weakens enemies only with her tactical for two seconds',()=>{
  const {g,p,t}=quiet('ishmael');t.x=41;for(let i=0;i<3;i++){p.attackCd=0;g.attack(p,t);}close(g.powerWeak(t),0);g.cast(p,'q',t);close(g.powerWeak(t),.3);g.time=1.999;close(g.powerWeak(t),.3);g.time=2;close(g.powerWeak(t),0);g.kill(t,p);close(g.powerWeak(t),0);
 });
-test('Ishmael survival shield is 25 percent and shock hits farther enemies, reducing R by five per champion',()=>{
- const {g,p,t}=quiet('ishmael');p.hp=p.maxHp*.29;g.deal(t,p,1,{fixed:true});close(g.shield(p),p.maxHp*.25);p.shields=[];g.cast(p,'a',p);p.rCd=25;const b=enemy(g,40,11);g.cast(p,'a',p);assert.ok(t.hp<10000&&b.hp<10000);close(p.rCd,25-10);
+test('Ishmael survival shield is 25 percent and shield bash hits multiple champions, reducing R by five per champion',()=>{
+ const {g,p,t}=quiet('ishmael');p.hp=p.maxHp*.29;g.deal(t,p,1,{fixed:true});close(g.shield(p),p.maxHp*.25);p.shields=[];g.cast(p,'a',p);p.rCd=25;const b=enemy(g,43,8);assert.ok(g.cast(p,'q',t));close(g.stat(b,'stun'),1);assert.ok(t.hp<10000&&b.hp<10000);close(p.rCd,25-10);
 });
 test('Ishmael wider harpoon pulls even a distant champion all the way in front with no teleport',()=>{
  const {g,p,t}=quiet('ishmael');t.x=54;g.cast(p,'r',t);close(p.rCd,25);assert.equal(g.projectiles.length,0);run(g,.25);close(g.projectiles[0].width,.585);run(g,.43);close(t.x,54);run(g,.08);assert.ok(t.motion);assert.ok(t.x>50&&t.x<54);run(g,2.5);close(t.x,p.x+p.radius+t.radius+.15);

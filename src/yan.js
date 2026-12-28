@@ -6,7 +6,7 @@ import { WORLD, FOUNTAIN_AREAS } from './data.js';
 import { clamp,distance,direction } from './geometry.js';
 
 // Unspecified tuning is documented in the codex: Q 9s, R radius 7.5, distorted Q 360 damage.
-export const YAN={maxPower:6,markDuration:3,reapply:3,weak:.15,markHeal:200,distortedHeal:.5,duration:20,radius:7.5,chargeTime:1.5,basicRange:3,fullRange:7,width:1.8,basicDamage:50,fullDamage:200,chargeArmor:.065,qSpeed:.12,qRange:5,qDuration:1.8,qEvery:.3,qDamage:30,distortedQRange:9,distortedQRadius:7.5,distortedQDamage:360,distortedQDelay:1.75,distortedQInner:3,distortedQBonus:75,distortedQStun:.85,handDamage:55,handEvery:.5,handRadius:3.5,handLeash:10,handSpeed:18,lockDuration:1};
+export const YAN={maxPower:6,markDuration:3,reapply:3,weak:.15,markHeal:200,distortedHeal:.5,duration:20,radius:7.5,chargeTime:1.5,basicRange:3,fullRange:7,width:1.8,basicDamage:50,fullDamage:200,chargeArmor:.065,qRange:5,qDuration:1,qDamage:350,distortedQRange:9,distortedQRadius:7.5,distortedQDamage:360,distortedQDelay:1.75,distortedQInner:3,distortedQBonus:75,distortedQStun:.85,handDamage:55,handEvery:.5,handRadius:3.5,handLeash:10,handSpeed:18,lockDuration:1};
 export const distorted=(g,e)=>e.key==='yan'&&g.buff(e,'yanDistorted');
 export const barraging=(g,e)=>e.key==='yan'&&e.state?.yanBarrage?.until>g.time;
 export const ready=(g,e)=>e.key==='yan'&&!distorted(g,e)&&(e.state.ominous||0)>=YAN.maxPower;
@@ -45,7 +45,7 @@ export function attack(g,e,p){
  g.cancelRecall(e);e.lastAttackAt=g.time;e.facing=Math.atan2(p.y-e.y,p.x-e.x);
  if(distorted(g,e)){command(g,e,p);e.attackCd=.2;return true;}
  if(e.state.yanCharge){e.state.yanCharge.aim={...p};return false;}
- e.state.yanCharge={progress:0,startedAt:g.time,aim:{...p}};if(e.state.yanInstantUntil>g.time){delete e.state.yanInstantUntil;e.state.yanCharge.progress=YAN.chargeTime;return release(g,e,p);}return true;
+ e.state.yanCharge={progress:0,startedAt:g.time,aim:{...p}};return true;
 }
 export function release(g,e,p){
  if(e.key!=='yan'||!e.state.yanCharge)return false;
@@ -115,7 +115,7 @@ export function cast(g,e,slot,p){
    g.effects.push({source:e.id,theme:'yan',type:'yanGreatsword',...point,r:YAN.distortedQRadius,life:.7,maxLife:.7});
   });
  }else{
-  e.state.yanBarrage={until:g.time+YAN.qDuration,next:g.time,ticks:0,hits:{},d:g.aim(e,p)};
+  e.state.yanBarrage={until:g.time+YAN.qDuration,d:g.aim(e,p)};
  }
  return true;
 }
@@ -151,13 +151,16 @@ export function tick(g,e,dt){
   else{e.lastAttackAt=g.time;charge.progress=Math.min(YAN.chargeTime,charge.progress+dt*reloadRate(g,e));if(e.player)charge.aim={...g.input.aim};else if(charge.progress>=YAN.chargeTime)release(g,e,charge.aim);}
  }
  const q=e.state.yanBarrage;if(!q)return;
- if(g.stat(e,'stun')||g.stat(e,'silence')||g.time>=q.until){if(g.time>=q.until)e.state.yanInstantUntil=q.until+1;delete e.state.yanBarrage;return;}
- while(q.ticks<6&&g.time+1e-8>=q.next){q.next+=YAN.qEvery;q.ticks++;e.lastAttackAt=g.time;e.state.yanSweep={at:g.time,angle:Math.atan2(q.d.y,q.d.x),serial:q.ticks};g.emitSound?.('swing',e);
-  g.action(e,'skill',()=>{for(const t of [...g.units]){const d=direction(e,t);if(g.hostile(e,t)&&distance(e,t)<=YAN.qRange+t.radius&&d.x*q.d.x+d.y*q.d.y>=0&&g.clearLine(e,t)){
-   g.deal(e,t,YAN.qDamage);q.hits[t.id]=(q.hits[t.id]||0)+1;if(q.hits[t.id]===6)g.status(t,'slow',.5,1.5,e);
-  }}});
-  g.effects.push({source:e.id,theme:'yan',type:'yanWave',x:e.x,y:e.y,angle:Math.atan2(q.d.y,q.d.x),r:YAN.qRange,life:.28,maxLife:.28});
- }
+ if(g.stat(e,'stun')||g.stat(e,'silence')){delete e.state.yanBarrage;return;}
+ if(g.time+1e-8<q.until)return;
+ delete e.state.yanBarrage;
+ const angle=Math.atan2(q.d.y,q.d.x);
+ e.lastAttackAt=g.time;e.state.yanSweep={at:g.time,angle};g.emitSound?.('slam',e);
+ g.action(e,'skill',()=>{
+  g.cone(e,q.d,YAN.qRange,Math.PI,YAN.qDamage,t=>g.status(t,'stun',1,1.5,e),{exact:true,visual:false});
+  for(const ally of g.champions(e.team))if(ally.alive&&distance(e,ally)<=6.5)g.addBuff(ally,'yanGuard',3,{copy:false});
+ });
+ g.effects.push({source:e.id,theme:'yan',type:'yanShock',x:e.x,y:e.y,angle,r:YAN.qRange,life:.4,maxLife:.4});
 }
 export function onDeath(g,e){if(e.key==='yan'){cancelCharge(e);removeHand(g,e);}}
 export function abilityInfo(g,e){

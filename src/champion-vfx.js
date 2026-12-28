@@ -262,6 +262,7 @@ export class ChampionVFX {
   });
   for(const z of g.zones){
    if(z.kind==='arayashiki'){this.vfx.groundDisc(c,camera,z,z.r,()=>{const glow=c.createRadialGradient(0,0,0,0,0,1);glow.addColorStop(0,'#f4f8ff12');glow.addColorStop(1,'#ffffff00');c.fillStyle=glow;c.fillRect(-1,-1,2,2);});continue;}
+   if(z.kind==='current')continue;
    const time=g.time,kind=z.kind||'mirror',r=z.r;let color=kind==='waterfall'?'#70aaa5':kind==='ice'?'#d1dbe3':kind==='desireTree'?(z.golden?'#c9a958':'#785838'):kind==='electricBloom'?'#8abcb9':'#d8e1e5';
    c.save();const at=world(z,.08),x=world({x:z.x+1,y:z.y},.08),y=world({x:z.x,y:z.y+1},.08);c.translate(at.x,at.y);c.transform(x.x-at.x,x.y-at.y,y.x-at.x,y.y-at.y,0,0);c.beginPath();c.arc(0,0,r,0,Math.PI*2);c.clip();
    if(kind!=='waterfall'){const style=combatStyle(z.source?.key,g,z.source,{kind:'zone',slot:'r',type:kind});if(!z.golden){c.save();c.globalAlpha=.95;c.drawImage(this.vfx.strokes.fieldTexture({...z,...style,kind:'field',born:0,shape:{kind:'circle',range:r}}),-r,-r,r*2,r*2);c.restore();}}
@@ -441,6 +442,9 @@ export class ChampionVFX {
  tree(c,camera,z,g){
   const p=treeBillboard(camera,z);if(p.x+p.width<0||p.x>camera.width||p.y+p.height<0||p.y>camera.height)return;
   c.save();c.drawImage(this.treeTexture(z.golden),p.x,p.y,p.width,p.height);
+  const width=camera.scale*2.3,x=p.foot.x-width/2,y=p.y-10;
+  c.fillStyle='#1c1715';c.fillRect(x-1,y-1,width+2,7);
+  c.fillStyle=z.golden?'#ffe878':'#b7dd79';c.fillRect(x,y,width*Math.min(1,(z.dealt||0)/350),5);
   if(z.golden)for(let i=0;i<12;i++){const a=i*2.4+g.time*.3,x=p.foot.x+Math.cos(a)*camera.scale,y=p.foot.y-(1.7+Math.sin(a)*1.3)*camera.scale;this.mote(c,'spark','#ffe99b',x,y,camera.scale*.11,a,.95);}
   c.restore();
  }

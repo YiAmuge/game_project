@@ -68,10 +68,11 @@ function acquireBatTarget(g,b,owner,f){
 export function tickBat(g,b,dt){
  const f=batFrame(g),owner=f.byId.get(b.owner);if(!owner?.alive||g.time>=b.until){b.alive=false;b.hp=0;return;}ejectBat(g,b);if(g.stat(b,'stun'))return;
  let target=f.byId.get(b.targetId);
- if(!target?.alive||!g.hostile(owner,target)||!g.visibleTo(b.team,target)||distance(owner,target)>NOSFERATU.leash+target.radius||g.time>=(b.bloodThinkAt||0)||b.bloodPriority!==owner.state.lastBloodTarget)target=acquireBatTarget(g,b,owner,f);
+ // A failed search also observes the think interval. Revalidate a target before striking.
+ if(g.time>=(b.bloodThinkAt??0)||b.bloodPriority!==owner.state.lastBloodTarget||b.targetId!=null&&(!target?.alive||!g.hostile(owner,target)||distance(owner,target)>NOSFERATU.leash+target.radius))target=acquireBatTarget(g,b,owner,f);
  const fromOwner=distance(b,owner),goal=fromOwner>NOSFERATU.leash?owner:target||owner;
  if(target&&fromOwner<=NOSFERATU.leash&&distance(b,target)<=NOSFERATU.batRange+target.radius&&!g.stat(b,'disarm')){
-  if(g.time>=b.nextStrike){if(!g.clearLine(b,target)){b.bloodThinkAt=0;return;}b.nextStrike=g.time+NOSFERATU.batEvery;b.facing=Math.atan2(target.y-b.y,target.x-b.x);b.struckAt=g.time;owner.state.batStriking=true;try{g.deal(owner,target,NOSFERATU.batDamage*b.snapshot.power,{rawPower:true,damageKind:'skill',sound:{slot:'q',element:'blood'}});}finally{delete owner.state.batStriking;}g.effects.push({type:'bloodBatHit',source:owner.id,target:target.id,theme:owner.key,x:target.x,y:target.y,life:.22,maxLife:.22});}
+  if(g.time>=b.nextStrike){if(!g.visibleTo(b.team,target)||!g.clearLine(b,target)){return;}b.nextStrike=g.time+NOSFERATU.batEvery;b.facing=Math.atan2(target.y-b.y,target.x-b.x);b.struckAt=g.time;owner.state.batStriking=true;try{g.deal(owner,target,NOSFERATU.batDamage*b.snapshot.power,{rawPower:true,damageKind:'skill',sound:{slot:'q',element:'blood'}});}finally{delete owner.state.batStriking;}g.effects.push({type:'bloodBatHit',source:owner.id,target:target.id,theme:owner.key,x:target.x,y:target.y,life:.22,maxLife:.22});}
  }else if(!g.stat(b,'root')&&distance(b,goal)>.5){const d=direction(b,goal),step=Math.min(distance(b,goal),b.snapshot.speed*dt),next={x:b.x+d.x*step,y:b.y+d.y*step};if(validBatPoint(g,b,next))moveBody(g,b,d.x*step,d.y*step,{phaseEnemies:true});}
  if(distance(b,owner)>NOSFERATU.leash+.01){const d=direction(owner,b),point={x:owner.x+d.x*(NOSFERATU.leash-.1),y:owner.y+d.y*(NOSFERATU.leash-.1)};if(validBatPoint(g,b,point)&&!g.blocked(point.x,point.y,b.radius))Object.assign(b,point);else Object.assign(b,{x:owner.x,y:owner.y});}ejectBat(g,b);
 }

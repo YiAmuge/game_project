@@ -25,7 +25,7 @@ test('interrupted windup, terrain collision, a miss and victim death all release
  for(const mode of ['stun','wall','miss','death']){const {g,p}=quiet('ishmael'),t=target(g,mode==='death'?45:60);if(mode==='wall')g.map.walls=[{x:43,y:3,w:.5,h:8}];g.cast(p,'r',t);if(mode==='stun')g.status(p,'stun',1,1);if(mode==='death'){run(g,.42);g.kill(t,p);}run(g,1.3);assert.equal(p.state.ishmaelCast,undefined,mode);assert.ok(g.speed(p)>0,mode);}
 });
 test('Ishmael shock visual carries the moving source while damage resolves at the current center',()=>{
- const {g,p}=quiet('ishmael'),t=target(g,43);g.cast(p,'a',p);p.x=42;g.cast(p,'a',p);const fx=g.effects.find(f=>f.type==='ishmaelShock');assert.equal(fx.source,p.id);close(fx.x,42);assert.ok(t.hp<100000);p.x=45;assert.equal(g.units.find(e=>e.id===fx.source).x,45);
+ const {g,p}=quiet('ishmael'),t=target(g,43);p.x=42;g.cast(p,'a',p);const fx=g.effects.find(f=>f.type==='ishmaelShock');assert.equal(fx.source,p.id);close(fx.x,42);assert.ok(t.hp<100000);p.x=45;assert.equal(g.units.find(e=>e.id===fx.source).x,45);
 });
 test('Outis followup faces the dash direction, excludes the direct victim, and does not hit enemies behind',()=>{
  const {g,p}=quiet('outis'),victim=target(g,43),ahead=target(g,47),behind=target(g,38);g.cast(p,'r',victim);run(g,.8);close(100000-victim.hp,damage(g,p,450)*1.25);close(100000-ahead.hp,damage(g,p,220));close(behind.hp,100000);assert.ok(p.x<41);

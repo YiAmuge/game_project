@@ -1,3 +1,4 @@
+import {goldenSkillReference} from './skill-reference.js';
 import * as Buffet from './buffet.js';
 import * as Mei from './mei.js';
 import * as AhabEgo from './ahab-ego.js';
@@ -5,10 +6,12 @@ import * as Bough from './golden-bough.js';
 import{championDescription}from'./champion-reference.js';
 import{SKILL_SUMMARIES}from'./skill-summaries.js';
 export function mobileSkillHelp(g,e,index,mode='summary'){
- const transformed=Boolean(AhabEgo.active(e)||e.key==='sora'&&g.buff(e,'soraEgo')||e.key==='yan'&&g.buff(e,'yanDistorted')),key=AhabEgo.active(e)?'ahabGasBody':transformed?(e.key==='sora'?'soraEgo':'yanDistorted'):e.key,c={...championDescription(e.key,transformed),...Bough.abilityInfo(g,e),...AhabEgo.abilityInfo(g,e),...Mei.abilityInfo(g,e),...Buffet.abilityInfo(g,e)},[title,field]=[['passive','passiveText'],['basic','basicText'],['tactical','qText'],['ultimate','rText'],['auxiliary','aText']][index];
+ const transformed=Boolean(AhabEgo.active(e)||e.key==='sora'&&g.buff(e,'soraEgo')||e.key==='yan'&&g.buff(e,'yanDistorted')),key=AhabEgo.active(e)?'gasharpoon':e.buffet?'buffet':transformed?(e.key==='sora'?'soraEgo':'yanDistorted'):e.key,c={...championDescription(e.key,transformed),...Bough.abilityInfo(g,e),...AhabEgo.abilityInfo(g,e),...Mei.abilityInfo(g,e),...Buffet.abilityInfo(g,e)},[title,field]=[['passive','passiveText'],['basic','basicText'],['tactical','qText'],['ultimate','rText'],['auxiliary','aText']][index];
  if(index===4&&e.key==='gregor'&&e.state.mutations>=7)return{title:'변신',text:'해충을 모두 소모하고 즉시 변이한다.'};
  if(index===4&&transformed)return{title:e.key==='yan'&&e.goldenBough?'두 번째 손':'보조기',text:e.key==='yan'&&e.goldenBough?'두 번째 손을 조작한다.':'변신 중에는 사용할 수 없다.'};
- return{title:c[title]||'',text:(mode==='summary'&&!Bough.active(e)&&!e.buffet?SKILL_SUMMARIES[key]?.[index]:null)??c[field]??''};
+ const upgraded=mode==='summary'&&Bough.active(e)&&!transformed&&!e.buffet&&(e.key!=='ahab'||index===3)?goldenSkillReference(e.key,index):null;
+ const summary=upgraded?.summary??SKILL_SUMMARIES[key]?.[index];
+ return{title:c[title]||'',text:(mode==='summary'?summary:null)??c[field]??''};
 }
 export class MobileScore{
  constructor(root,skills,game){

@@ -88,7 +88,12 @@ export function championHud(r,e,g){
  if(e.key==='ppui'&&!e.buffet){const sx=e.x+width/2+.29,sy=y+.07;drawPulseIcon(c,sx,sy);r.text(String(pulse(e)),sx,sy+.43,'#ffb5c4',.24);}
  if(e.trainingDummy){c.restore();return;}
  const resourceY=y+.51,cap=g.ammoCap(e);
- if(g.buff(e,'salju')||e.buffet&&e.state.buffetR){r.text('∞',e.x,resourceY+.12,'#f5a1b5',.30);
+ if(g.buff(e,'salju')||e.state.warpUntil>g.time){
+  const warp=e.state.warpUntil>g.time,remaining=(warp?e.state.warpUntil:e.buffs.salju)-g.time;
+  c.fillStyle='#14191e';c.fillRect(x,resourceY,width,.25);
+  c.fillStyle=warp?'#a47825':'#b4415b';c.fillRect(x,resourceY,width*remaining/(warp?2.5:2),.25);
+  r.text(remaining.toFixed(1)+'s',e.x,resourceY+.13,'#ffffff',.24);
+ }else if(e.buffet&&e.state.buffetR){r.text('∞',e.x,resourceY+.12,'#f5a1b5',.30);
  }else if(e.key==='hohenheim'){
   const shape=Hohenheim.chargeShape(g,e,e.player?g.input.aim:e.state.hohenCharge?.aim||{x:e.x+1,y:e.y});
   const bounds=[0,.3,.6,1],gap=.055,w=(width-2*gap)/3;for(let i=0;i<3;i++){const left=x+i*(w+gap),fraction=Math.max(0,Math.min(1,(shape.progress-bounds[i])/(bounds[i+1]-bounds[i])));c.fillStyle='#173439';c.fillRect(left,resourceY,w,.24);c.fillStyle=shape.hits>i?'#c4ffff':'#528a94';c.fillRect(left,resourceY,w*fraction,.24);c.strokeStyle='#a5e4e9';c.lineWidth=.025;c.strokeRect(left,resourceY,w,.24);}if(shape.progress>=1-1e-8){c.save();c.strokeStyle='#439cff';c.shadowColor='#238dff';c.shadowBlur=9+Math.sin(g.time*16)*4;c.lineWidth=.055;c.strokeRect(x-.035,resourceY-.035,width+.07,.31);c.restore();}
@@ -108,7 +113,7 @@ export function championHud(r,e,g){
   const count=Math.ceil(cap/4),ready=shieldRounds(e),gap=1.15/Math.max(1,count);for(let i=0;i<count;i++){const px=e.x+.15+i*gap;c.fillStyle=i<ready?'#63bcff':'#24415a';c.beginPath();c.moveTo(px,resourceY+.23);c.lineTo(px,resourceY+.085);c.quadraticCurveTo(px+.04,resourceY-.005,px+.08,resourceY+.085);c.lineTo(px+.08,resourceY+.23);c.closePath();c.fill();}
  }else{
   const gap=.075,w=(width-gap*(cap-1))/cap;
-  const nikolaiGlow=e.key==='nikolai'&&g.units.some(t=>t.alive&&t.state?.nikolaiMarks?.[e.id]?.until>g.time&&Math.hypot(t.x-e.x,t.y-e.y)<=10);if(nikolaiGlow){c.save();c.shadowColor='#ff9a36';c.shadowBlur=9;}
+  const nikolaiGlow=e.key==='nikolai'&&e.state.cuttingUntil>g.time;if(nikolaiGlow){c.save();c.shadowColor='#ff9a36';c.shadowBlur=9;}
   for(let i=0;i<cap;i++){const px=x+i*(w+gap);c.fillStyle='#14221e';c.fillRect(px,resourceY,w,.18);c.strokeStyle='#6b7560';c.lineWidth=.025;c.strokeRect(px,resourceY,w,.18);const fraction=i<Math.floor(e.ammo)?1:i===Math.floor(e.ammo)&&e.key!=='ezra'?Math.min(1,e.reloadProgress/g.reloadInterval(e)):0;c.fillStyle=i<e.ammo?(nikolaiGlow?'#ff9a36':'#f2d07c'):'#95885f';c.fillRect(px+.015,resourceY+.015,(w-.03)*fraction,.15);}if(nikolaiGlow)c.restore();
  }
  if(e.key==='myo'&&Effects.empowered(e)){const ratio=(e.state.myoTacticalAmmo??cap)/cap,gy=resourceY+.3;c.fillStyle='#1c2935';c.fillRect(x,gy,width,.15);c.fillStyle='#91c8df';c.fillRect(x,gy,width*ratio,.15);r.text('Q '+Math.floor(e.state.myoTacticalAmmo??cap)+' / '+cap,e.x,gy+.075,'#e7f5ff',.17);}
@@ -175,7 +180,7 @@ export function championGroundEffects(r,e,g){
  const c=r.ctx,color='#c5d0d33b',outline=(radius)=>r.circle(e.x,e.y,radius,null,color,.025);
  if(e.key==='mei'&&e.alive&&meiRecast(g,e))r.circle(e.x,e.y,MEI.kickRadius,'#ff4b2005','#ffba6845',.025);
  if(ordersActive(e)&&e.alive){c.save();c.globalAlpha=.55;r.circle(e.x,e.y,AHAB.orderRadius,null,e.state.order==='guard'?'#354eab':'#f19c40',.035);c.restore();}
- if(e.key==='ishmael'&&g.buff(e,'ishmaelShield'))outline(4.5);
+
  if(g.buff(e,'martonDrain'))r.circle(e.x,e.y,5.5,null,'#02ebf770',.035);
  if(g.buff(e,'heathUlt'))outline(HEATH.radius);
  if(e.state.detonatesAt>g.time)r.circle(e.x,e.y,4,'#d94e262e','#ff7957',.085);

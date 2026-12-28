@@ -116,11 +116,11 @@ export function combatSkills(g,e,target){
   const use={maxim:d>2.5&&d<=5,starbuck:d>3,don:e.hp>e.maxHp*.25,gregor:e.hp>e.maxHp*.1||e.state.mutations>=7,
    outis:e.ammo<2,myo:e.ammo<2,jamila:!e.ammo,ezra:e.hp<e.maxHp*.9,alisa:e.hp<e.maxHp*.75,moses:e.state.mosesAir<20,
    ppui:e.buffet&&d<=5,honglu:false,queequeg:false,nikolai:false,denis:false,gahwan:e.hp<e.maxHp*.5&&!e.state.warpUntil,
-   dongrang:d<=4.8,ryoshu:d<=4,heathcliff:d<=3.6,queen:!g.buff(e,'hateLight')};
+   dongrang:d<=5.3,ryoshu:d<=4,heathcliff:d<=3.6,queen:!g.buff(e,'hateLight')};
   if(use[e.key]!==false)g.cast(e,'a',target);
  }
  if(Buffet.eligible(g,e)&&g.time-e.lastCombat>2){g.recall(e,{mode:'buffet'});return;}if(Buffet.active(e)){if(d<=7)g.cast(e,'q',target);if(d<=8&&!e.state.buffetR)g.cast(e,'r',target);return;}
- if(e.key==='denis'){if(e.ammo>=2)g.cast(e,'q',target);if(!e.state.denisRound)g.cast(e,'a',e,{direction:target.kind==='champion'?'left':'right'});if(target.kind==='champion'&&d<=10)g.cast(e,'r',target);return;}
+ if(e.key==='denis'){if(e.ammo>=3)g.cast(e,'q',target);if(!e.state.denisRound)g.cast(e,'a',e,{direction:target.kind==='champion'?'left':'right'});if(target.kind==='champion'&&d<=10)g.cast(e,'r',target);return;}
  if(e.key==='nikolai'){if(d<=6)g.cast(e,'q',target);const allies=g.champions(e.team).filter(a=>a.alive&&distance(e,a)<=8);if(Nikolai.recast(g,e)){if(allies.every(a=>a.hp>a.maxHp*.75))g.cast(e,'a',e);}else if(allies.some(a=>a.hp<a.maxHp*.85)||target.kind==='champion')g.cast(e,'a',e);if(target.kind==='champion'&&d<=7.5)g.cast(e,'r',target);return;}
  if(e.key==='maxim'){if(e.state.maximQ){e.state.maximQ.target=target.id;return;}if(target.kind==='champion'&&d<=12)g.cast(e,'r',target);if(!e.state.maximR&&d>MAXIM.nearRange&&d<15)g.cast(e,'q',target);return;}
  if(e.key==='mei'){if(e.state.meiQRecastUntil>g.time&&d<=3.6)g.cast(e,'q',target);else if(!e.state.meiQPhase&&d<=5.5)g.cast(e,'q',target);if(target.kind==='champion'&&d<=(e.state.meiKickAt!==undefined&&g.time-e.state.meiKickAt<=1.3?2.7:4.6))g.cast(e,'r',target);return;}

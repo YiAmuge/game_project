@@ -2,7 +2,8 @@ import {distance,direction,segmentDistance} from './geometry.js';
 import {area,dash,gregorStack} from './skills.js';
 import {rectangle} from './reworks.js';
 import {cleanse} from './debuffs.js';
-import {settleBody} from './collision.js';
+import {harvestTrees} from './v06-champions.js';
+import {settleBody,moveBody} from './collision.js';
 import {maxLevel} from './golden-bough.js';
 import {SANDWICH} from './ezra-data.js';
 import * as Moses from './moses.js';
@@ -34,18 +35,19 @@ export function spend(g,e,slot){
 }
 export function recast(g,e){
  return Boolean(e.state.warpUntil>g.time||g.buff(e,'hateLight')||transformReady(e)||Nikolai.recast(g,e)||
-  e.key==='ishmael'&&g.buff(e,'ishmaelShield')||e.key==='honglu'&&e.state.insightUntil>g.time||
+  e.key==='honglu'&&e.state.insightUntil>g.time||
   e.key==='yan'&&e.goldenBough&&Yan.distorted(g,e));
 }
 export function available(g,e,slot){
  const s=e.state;
  if(slot==='q'){
-  if(e.key==='denis')return e.ammo>=2&&!s.denisBurst;
+  if(e.key==='denis')return e.ammo>=3&&!s.denisBurst;
   if(e.key==='nikolai')return !s.cuttingUntil&&Nikolai.inRange(g,e);
   return true;
  }
  if(slot!=='a')return true;
  switch(e.key){
+ case 'alisa':return s.heat>0;
  case 'yi':return s.fragments>0;
  case 'ahab':return !Ahab.active(e);
  case 'sora':return !Sora.ego(g,e);
@@ -74,7 +76,7 @@ function ring(g,e,r,p=e,color='#b8ef7c'){
 function push(g,e,t,d,n){g.startMotion(t,d,n,{kind:'knock',source:e,speed:18,forcedMaxSpeed:18});}
 function endWarp(g,e){
  delete e.state.warpUntil;
- area(g,e,e,5.5,110,t=>push(g,e,t,direction(e,t),3));ring(g,e,5.5,e,'#ffbd44');
+ area(g,e,e,5.5,110,t=>push(g,e,t,direction(e,t),1.5));ring(g,e,5.5,e,'#ffbd44');
  if(e.goldenBough)g.heal(e,e,(e.maxHp-e.hp)*.12,false);
 }
 export function tactical(g,e,p,d,options){
@@ -87,21 +89,29 @@ export function tactical(g,e,p,d,options){
   g.startMotion(e,d,Math.min(distance(e,p),3.5),{phaseEnemies:true,speed:18,maxSpeed:18,onComplete:start});break;
  }
  case 'meursault':
-  e.channelUntil=g.time+.5;
-  g.schedule(e,.5,()=>rectangle(g,e,d,3.5,2.6,220,t=>g.status(t,'root',1,1,e)));break;
- case 'honglu':g.cone(e,d,5,Math.PI*2/3,180,t=>push(g,e,t,direction(e,t),5),{exact:true});break;
- case 'ishmael':g.cone(e,d,4.5,Math.PI*.75,170,t=>g.status(t,'weak',.3,2,e),{exact:true});break;
+  s.punchUntil=g.time+.5;
+  g.schedule(e,.5,()=>{s.punchPoint={x:e.x,y:e.y,at:g.time};rectangle(g,e,d,4.5,2.6,220,t=>g.status(t,'root',1,1,e));});break;
+ case 'honglu':
+  g.cone(e,d,5,Math.PI*2/3,180,t=>push(g,e,t,direction(e,t),2),{exact:true});
+  g.zones.push({kind:'current',source:e,x:e.x,y:e.y,d,r:5,until:g.time+2});break;
+ case 'ishmael':g.cone(e,d,4.5,Math.PI*.75,170,t=>{
+   g.status(t,'weak',.3,2,e);g.status(t,'stun',1,.8,e);
+   if(t.kind==='champion')e.rCd=Math.max(0,e.rCd-5);
+  },{exact:true});break;
  case 'rodya':g.addBuff(e,'sentence',5,{copy:false});dash(g,e,d,5,0,()=>{},{speed:22,maxSpeed:22,phaseEnemies:true});break;
  case 'gubo':
-  g.bullet(e,d,120,5,{width:.2,color:'#a62c45',onHit:first=>{
-   const origin={x:first.x,y:first.y},spread=Math.PI*130/180;
-   g.effects.push({type:'guboBlast',source:e.id,...origin,r:5,angle,spread,theme:'gubo',life:.8,maxLife:.8,windup:.35});
-   g.schedule(e,.35,()=>area(g,e,origin,5,0,t=>{
+  g.bullet(e,d,120,9.5,{width:.2,color:'#a62c45',onHit:first=>{
+   const spread=Math.PI*130/180;
+   const origin={type:'guboBlast',source:e.id,x:first.x,y:first.y,anchorId:first.id,r:5,angle,spread,theme:'gubo',life:.8,maxLife:.8,windup:.35};
+   g.effects.push(origin);
+   g.schedule(e,.35,()=>{
+    origin.x=first.x;origin.y=first.y;delete origin.anchorId;
+    area(g,e,origin,5,0,t=>{
     const v=direction(origin,t);
     if(t!==first&&v.x*d.x+v.y*d.y>=Math.cos(spread/2))g.deal(e,t,165);
-   }),{autonomous:true});
+   });},{autonomous:true});
   }});break;
- case 'ahab':rectangle(g,e,d,4.5,3.5,180,t=>{applyHarpoon(g,e,t);push(g,e,t,d,6.8);});break;
+ case 'ahab':rectangle(g,e,d,4.5,3.5,180,t=>{applyHarpoon(g,e,t);push(g,e,t,d,3.5);});break;
  case 'queequeg':
   g.startMotion(e,d,4.5,{phaseEnemies:true,speed:17,maxSpeed:17,onStep:(from,to)=>{
    const t=g.units.find(t=>g.hostile(e,t)&&segmentDistance(t,from,to)<=t.radius+e.radius&&g.clearLine(e,t));
@@ -116,9 +126,13 @@ export function tactical(g,e,p,d,options){
   ring(g,e,3.8,p,'#ff9cac');break;
  case 'marton':
   g.emitSound('slam',e,{phase:'root-slam',family:'hammer',element:'wood',x:p.x,y:p.y});
-  s.martonGroundStrike=e.attackSerial;s.rootHits??={};
+  s.martonGroundStrike=e.attackSerial;s.rootHits??={};s.rootImmune??={};
   area(g,e,p,2.2,120,t=>{
-   if(s.rootHits[t.id]>=g.time)g.status(t,'root',1,1.2,e);
+   if(s.rootImmune[t.id]>g.time)return;
+   if(s.rootHits[t.id]>=g.time){
+    g.status(t,'root',1,1.2,e);
+    if(g.stat(t,'root')){s.rootImmune[t.id]=g.time+5;delete s.rootHits[t.id];return;}
+   }
    s.rootHits[t.id]=g.time+2;
   },{sound:{family:'spear',phase:'marton-root-hit'}});
   g.effects.push({source:e.id,damageKind:'skill',slot:'q',type:'burst',shape:{kind:'circle',range:2.2},x:p.x,y:p.y,r:2.2,angle,theme:e.key,life:.4,maxLife:.4});break;
@@ -142,20 +156,23 @@ export function cast(g,e,p,d){
   }break;
  }
  case 'faust':
+  e.visuals.observeAt=g.time;
   g.addBuff(e,'explore',5,{copy:false});
   if(e.level>=maxLevel(e))g.addShield(e,e.maxHp*.07,'observe-'+e.id,5);
   else for(let i=1;i<=5;i++)g.schedule(e,i,()=>g.award(e,e.level*3,0));break;
  case 'don':g.selfDamage(e,e.maxHp*.12,{nonLethal:true});cleanse(g,e);g.addBuff(e,'passion',2,{copy:false});break;
  case 'ryoshu':
-  s.paintUntil=g.time+.35;
-  g.schedule(e,.35,()=>{g.cone(e,d,4,Math.PI,240,undefined,{exact:true});g.addShield(e,(e.maxHp-e.hp)*.12,'paint-'+e.id,3);});break;
+  s.paintUntil=g.time+.35;s.paintSwing={angle:Math.atan2(d.y,d.x),at:g.time};
+  g.schedule(e,.35,()=>{s.paintSwing.point={x:e.x,y:e.y};g.cone(e,d,4,Math.PI,240,undefined,{exact:true});g.addShield(e,(e.maxHp-e.hp)*.12,'paint-'+e.id,3);});break;
  case 'heathcliff':{
+  const flying=e.motion?.actionTag==='heathQ';
+  if(flying){s.landSlam=true;break;}
   const pt={x:e.x+d.x*1.8,y:e.y+d.y*1.8};
   e.channelUntil=g.time+.5;
   g.schedule(e,.5,()=>{s.heathSlamAt=g.time;s.heathSlamFacing=Math.atan2(d.y,d.x);g.emitSound('slam',e,{phase:'heath-landing',family:'club'});area(g,e,pt,1.8,120,t=>g.status(t,'stun',1,1,e));ring(g,e,1.8,pt,'#c3a4ff');});break;
  }
  case 'sinclair':g.selfDamage(e,e.maxHp*.05,{nonLethal:true});g.changeAmmo(e,1,{external:false});g.addMark(e);break;
- case 'myo':case 'outis':e.ammo=g.ammoCap(e);e.reloadProgress=0;break;
+ case 'myo':case 'outis':if(e.key==='outis')s.strategyFlash=g.time+.45;e.ammo=g.ammoCap(e);e.reloadProgress=0;break;
  case 'gregor':
   if(transformReady(e)){
    s.mutations=0;s.mutateReady=g.time+(e.goldenBough?25:30);s.transformed=true;s.mutantExtension=0;
@@ -166,7 +183,7 @@ export function cast(g,e,p,d){
  case 'nelly':g.changeAmmo(e,1,{external:false});s.bindUntil=g.time+3;break;
  case 'starbuck':dash(g,e,d,6.6,210,()=>{},{exactWidth:true,hitWidth:.75,speed:19,maxSpeed:19});break;
  case 'dongrang':{
-  let total=0;area(g,e,e,4.8,0,t=>{total+=g.deal(e,t,160);});g.heal(e,e,total*.3,false,{lifesteal:true});break;
+  let total=0;harvestTrees(g,e,5.3);area(g,e,e,5.3,0,t=>{total+=g.deal(e,t,160);});g.heal(e,e,total*.3,false,{lifesteal:true});break;
  }
  case 'kromer':
   g.emitSound('whistle',e,{phase:'kromer-whistle'});ring(g,e,7.5,e,'#b31737');
@@ -185,9 +202,7 @@ export function cast(g,e,p,d){
  case 'hohenheim':g.addShield(e,e.maxHp*.3,'voltage-'+e.id,3);s.voltageRate=e.maxHp*.1;break;
  case 'alisa':g.heal(e,e,e.maxHp*(.05+(s.heat||0)*.035),false);s.heat=0;break;
  case 'rudolph':{
-  const spent=Math.min(20,e.ammo);e.ammo-=spent;
-  const steps=Math.floor(spent/10);
-  g.cone(e,d,4.6,Math.PI,150+25*steps,t=>{if(steps)g.status(t,'stun',1,.4*steps,e);},{exact:true});break;
+  const spend=Math.min(e.hp-1,e.hp*.1);e.hp-=spend;e.ammo=Math.min(g.ammoCap(e),e.ammo+35);g.addShield(e,spend,`focus-${e.id}`);break;
  }
  case 'maxim':return Maxim.crash(g,e,p);
  case 'kim':g.addBuff(e,'salju',2,{copy:false});e.attackCd=Math.min(e.attackCd,.5);break;
@@ -197,8 +212,8 @@ export function cast(g,e,p,d){
    g.status(t,'weak',.3,2,e);g.status(t,'slow',.3,2,e);t.visuals.brandUntil=g.time+2;
   }});break;
  case 'sora':s.quietUntil=g.time+3;break;
- case 'jamila':Jamila.beginReload(g,e);break;
- case 'mei':s.heatUntil=g.time+1.5;s.heatLimit=g.time+5;e.aCd=0;break;
+ case 'jamila':Jamila.beginReload(g,e);e.state.lcaReload.manual=true;break;
+ case 'mei':s.heatUntil=g.time+2.5;s.heatLimit=g.time+5;e.aCd=0;break;
  case 'queen':if(g.buff(e,'hateLight'))delete e.buffs.hateLight;else g.addBuff(e,'hateLight',5,{copy:false});break;
  case 'nosferatu':g.selfDamage(e,e.maxHp*.1,{nonLethal:true});s.bloodFeast=(s.bloodFeast||0)+200;break;
  }
@@ -221,6 +236,7 @@ export function tick(g,e,dt){
   while(r.count<2&&r.ready<=g.time+1e-8){r.count++;r.ready=r.count<2?r.ready+g.cooldown(e,slot):Infinity;}
   e[slot+'Cd']=r.count?0:Math.max(0,r.ready-g.time);
  }
+ if(s.landSlam&&e.motion?.actionTag!=='heathQ')delete s.landSlam;
  if(s.whistles)for(const [id,w]of Object.entries(s.whistles))if(w.until<=g.time)delete s.whistles[id];
  if(s.warpUntil<=g.time)endWarp(g,e);
  if(s.heatUntil<=g.time){delete s.heatUntil;e.aCd=g.cooldown(e,'a');}
@@ -236,4 +252,15 @@ export function tick(g,e,dt){
   g.action(e,'skill',()=>area(g,e,b,2.5,80,t=>{g.status(t,'root',1,1.1,e);t.exposedUntil=Math.max(t.exposedUntil||0,g.time+3);}));
   ring(g,e,2.5,b,'#ffe591');return false;
  });
+}
+
+// A stationary fan carries enemies forward without interrupting their own movement.
+export function drift(g,z,dt){
+ const {source,d,r}=z;
+ for(const t of g.units){
+  if(!g.hostile(source,t)||!['champion','minion','neutral','trooper'].includes(t.kind)||t.motion||t.ccImmuneUntil>g.time||g.debuffImmune(t)||t.state?.warpUntil>g.time)continue;
+  const x=t.x-z.x,y=t.y-z.y,len=Math.hypot(x,y);
+  if(len>r+t.radius||x*d.x+y*d.y<len*.5||!g.clearLine(z,t))continue;
+  moveBody(g,t,d.x*3*dt,d.y*3*dt);
+ }
 }

@@ -28,6 +28,11 @@ export function releaseHeath(g,e,p){
  const shape=heathCharge(g,e,p||e.state.chargeAim),d=direction(e,shape.landing);cancelHeath(e);e.qCd=g.cooldown(e,'q');e.lastAttackAt=g.time;
  const land=()=>{
   g.emitSound?.('slam',e,{phase:'heath-landing',family:'club'});e.state.heathSlamAt=g.time;e.state.heathSlamFacing=Math.atan2(d.y,d.x);
+  if(e.state.landSlam){
+   delete e.state.landSlam;e.state.landSlamAt=g.time;e.state.landPoint={x:e.x,y:e.y};
+   area(g,e,e,1.8,120,t=>g.status(t,'stun',1,1,e));
+   g.effects.push({type:'ring',x:e.x,y:e.y,r:1.8,color:'#c3a4ff',life:.45,maxLife:.45});
+  }
   area(g,e,e,shape.radius,shape.damage,t=>{if(shape.stun)g.status(t,'stun',1,shape.stun,e);});g.effects.push({type:'burst',x:e.x,y:e.y,r:shape.radius,theme:'heathcliff',life:.5,maxLife:.5});
  };
  return g.action(e,'skill',()=>g.startMotion(e,d,distance(e,shape.landing),{kind:'leap',actionTag:'heathQ',ignoreWalls:true,arcHeight:3,minDuration:distance(e,shape.landing)/RULES.dashSpeed,phaseEnemies:true,onComplete:land}));

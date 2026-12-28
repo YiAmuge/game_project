@@ -30,6 +30,9 @@ with sync_playwright() as pw:
       const tab=document.querySelector('#skill-tab-'+i);
       if(!tab){failures.push([key,i,'missing tab']);continue;}
       tab.click();
+      document.querySelector('[data-description-mode=summary]').click();
+      const record=document.querySelector('#skill-description');
+      if(record.querySelector('.skill-ranges,.skill-cooldown')||Array.from(record.querySelectorAll('.skill-body')).some(el=>/[0-9]|undefined/.test(el.innerText)||!el.innerText.trim()))failures.push([key,i,record.innerText]);
       document.querySelector('[data-description-mode=details]')?.click();
       const title=document.querySelector('#skill-description h3')?.innerText;
       if(!title||document.querySelector('#skill-description').innerText.includes('undefined'))failures.push([key,i,title]);
@@ -47,19 +50,28 @@ with sync_playwright() as pw:
   p.evaluate(SETUP,'nikolai')
   p.wait_for_timeout(350)
   print(mode,p.evaluate("""()=>Array.from(document.querySelectorAll('.ability,#recall-btn'),a=>{const r=a.getBoundingClientRect();return [a.id,r.x,r.y,r.width,r.height]})"""),errors[:1],flush=True)
+  if touch:
+   buttons=[p.locator('#'+name+'-btn').bounding_box() for name in ['basic','q','a','r','recall']]
+   for i,a in enumerate(buttons):
+    assert 0<=a['x']<=844-a['width'] and 0<=a['y']<=390-a['height'],a
+    for b2 in buttons[i+1:]:
+     assert any(a[axis]+a[size]<=b2[axis] or b2[axis]+b2[size]<=a[axis] for axis,size in [('x','width'),('y','height')]),(a,b2)
   if touch:p.tap('#a-btn')
   else:p.keyboard.press('Shift')
   assert p.evaluate('!!__moba.game.player.state.nikolaiCommand'),errors[:2]
   if touch:p.tap('#a-btn')
   else:p.keyboard.press('Shift')
   assert p.evaluate('__moba.game.player.state.nikolaiCommand.converted')
-  for key in ('queen','yi','gahwan','yan','dongbaek','dongrang','kromer','marton','ppui','starbuck','maxim','denis','myo','ryoshu','heathcliff'):
+  for key in ('faust','sinclair','don','kim','nelly','sora','mei','hohenheim','outis','queen','yi','gahwan','meursault','honglu','ishmael','gubo','nosferatu','yan','dongbaek','dongrang','kromer','marton','ppui','starbuck','maxim','denis','myo','ryoshu','heathcliff'):
    p.evaluate(SETUP,key)
-   p.evaluate("""key=>{const g=__moba.game,e=g.player,t=target(42);g.input.aim=t;e.state.fragments=4;
+   p.evaluate("""key=>{const g=__moba.game,e=g.player,t=target(42);g.input.aim=t;e.state.fragments=4;e.state.bloodFeast=500;
    if(key==='ppui')e.buffet=true;
-   if(['myo','marton','starbuck','dongbaek'].includes(key))g.cast(e,'q',t);
+   if(['meursault','honglu','ishmael','gubo','nosferatu','myo','marton','starbuck','dongbaek'].includes(key))g.cast(e,'q',t);
    else if(key!=='denis')g.cast(e,'a',t);
-   advance(.12)}""",key)
+   advance(.12);
+   if(key==='ppui')g.attack(e,t);
+   if(key==='nosferatu'){g.cast(e,'q',t);g.cast(e,'q',t);}
+   advance(.05)}""",key)
    p.wait_for_timeout(110)
    assert not errors,(key,errors[:2])
   p.evaluate(SETUP,'denis')
@@ -73,13 +85,22 @@ with sync_playwright() as pw:
     cdp.send('Input.dispatchTouchEvent',{'type':kind,'touchPoints':points})
    p.wait_for_function("__moba.game.player.state.denisRound==='ice'",timeout=3000)
   else:
-   p.mouse.move(620,340)
+   p.mouse.move(720,220)
    p.keyboard.down('Shift')
-   p.mouse.move(620,240)
+   assert p.evaluate('__moba.game.player.state.denisRound')=='ice'
+   p.mouse.move(900,440)
    p.keyboard.up('Shift')
    assert p.evaluate('__moba.game.player.state.denisRound')=='ice'
    p.mouse.click(620,240,button='right')
    assert p.evaluate('!!__moba.game.player.state.denisBurst')
+   p.evaluate(SETUP,'yi')
+   p.mouse.move(870,430)
+   p.mouse.down(button='right')
+   assert p.evaluate('__moba.game.player.qCd>0&&!__moba.targeting')
+   p.mouse.up(button='right')
+   p.keyboard.down('Space')
+   assert p.evaluate('__moba.game.player.rCd>0&&!__moba.targeting')
+   p.keyboard.up('Space')
   assert not errors,errors[:1]
   p.close()
   print(mode,'passed',flush=True)

@@ -209,4 +209,4 @@ export const AUGMENTS=[
 
 for(const [key,text] of Object.entries(CHAMPION_TEXT))Object.assign(RUNTIME_CHAMPIONS[key],text);
 
-for(const [key,q] of Object.entries({meursault:10,honglu:8,ishmael:10,rodya:10,gubo:13,ahab:10,queequeg:11,dongbaek:12,ppui:15,marton:10,alisa:8}))CHAMPIONS[key].q=q;
+for(const [key,q] of Object.entries({rudolph:10,meursault:10,honglu:8,ishmael:10,rodya:10,gubo:13,ahab:10,queequeg:11,dongbaek:12,ppui:15,marton:10,alisa:8}))CHAMPIONS[key].q=q;

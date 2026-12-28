@@ -77,8 +77,8 @@ test('Gubo allied threshold changes from 21 to 35 percent only while the four-se
  const {g,p}=quiet('gubo'),a=g.makeChampion('faust',0,5);a.x=41;a.y=7;a.maxHp=1000;a.hp=211;g.units=[p,a];assert.equal(g.cast(p,'r',a),false);assert.equal(p.rCd,0);a.hp=210;assert.ok(g.cast(p,'r',a));
  const b=quiet('gubo');close(b.g.allyExecuteThreshold(b.p),.21);b.g.cast(b.p,'a',b.p);close(b.g.allyExecuteThreshold(b.p),.35);b.g.time=4.01;close(b.g.allyExecuteThreshold(b.p),.21);
 });
-test('Gahwan ranges and close knockback follow the new percentages',()=>{
- const {g,p,t}=quiet('gahwan');close(g.attackRange(p),7.5);close(skillTargeting(g,p,'q').range,8.2);t.x=41;g.attack(p,t);close(t.motion.total,2.5);
+test('Gahwan retains long range and no longer pushes close targets',()=>{
+ const {g,p,t}=quiet('gahwan');close(g.attackRange(p),7.5);close(skillTargeting(g,p,'q').range,8.2);t.x=41;g.attack(p,t);assert.ok(!t.motion);assert.ok(t.hp<t.maxHp);
 });
 test('Gahwan ultimate concentrates for 1.5 seconds before one forward half-moon strike',()=>{
  const {g,p,t}=quiet('gahwan');t.x=48;const hp=t.hp;g.cast(p,'r',t);assert.equal(g.pending.length,0);assert.equal(p.state.gahwanR.until,1.5);close(t.hp,hp);run(g,1.4);close(t.hp,hp);run(g,.12);assert.ok(t.hp<hp);assert.ok(t.state.contempt[p.id]>g.time);close(p.x,40);

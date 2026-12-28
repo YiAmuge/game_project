@@ -30,18 +30,18 @@ export function skillTargeting(g,e,slot){
   if(e.key==='queequeg'&&!Effects.empowered(e))return{kind:'ally',range:8,radius:1,confirm:false};
   const [kind,range,radius]=({
    ryoshu:['cone',4,Math.PI],heathcliff:['quick',1.8,1.8],starbuck:['line',6.6,.75],
-   maxim:['quick',5,.66],yan:['line',8,.32],rudolph:['cone',4.6,Math.PI]
-  })[e.key]||['self',0,({yi:e.goldenBough?0:7.5,honglu:6,ishmael:4.5,gahwan:5.5,ahab:AHAB.orderRadius,queequeg:8,dongrang:4.8,kromer:7.5,ppui:e.buffet?5:7,marton:5.5,nikolai:8})[e.key]||0];
+   maxim:['quick',5,.66],yan:['line',8,.32]
+  })[e.key]||['self',0,({yi:e.goldenBough?0:7.5,honglu:6,ishmael:4.5,gahwan:5.5,ahab:AHAB.orderRadius,queequeg:8,dongrang:5.3,kromer:7.5,ppui:e.buffet?5:7,marton:5.5,nikolai:8})[e.key]||0];
   return {kind,range,radius,confirm:false,championsOnly:e.key==='yan'};
  }
  if(slot==='q'&&!Buffet.active(e)&&!AhabEgo.active(e)){
   const spec=({
-   meursault:['line',3.5,1.3],honglu:['cone',5,Math.PI*2/3],ishmael:['cone',4.5,Math.PI*.75],
-   rodya:['quick',5,0],gubo:['line',5,.2],ahab:['line',4.5,1.75],queequeg:['quick',4.5,.5],
-   starbuck:['cone',4,STARBUCK.qAngle],dongbaek:['circle',7.5,2.5],marton:['circle',5.5,2.2],
+   rudolph:['cone',4.6,Math.PI*2/3],meursault:['line',4.5,1.3],honglu:['cone',5,Math.PI*2/3],ishmael:['cone',4.5,Math.PI*.75],
+   rodya:['quick',5,0],gubo:['line',9.5,.2],ahab:['line',4.5,1.75],queequeg:['quick',4.5,.5],
+   starbuck:['cone',STARBUCK.qRange,STARBUCK.qAngle],dongbaek:['circle',7.5,2.5],marton:['circle',5.5,2.2],
    ppui:['circle',7,3.8],nikolai:['quick',3.5,0],denis:['line',8.7,.11]
   })[e.key];
-  if(spec)return{kind:spec[0],range:spec[1],radius:spec[2],confirm:spec[0]==='circle',offset:e.key==='starbuck'?1.5:0};
+  if(spec)return{kind:spec[0],range:spec[1],radius:spec[2],confirm:spec[0]==='circle',offset:0};
  }
  if(Buffet.active(e))return slot==='q'?{kind:'self',range:0,radius:7,confirm:false}:{kind:'cone',range:8,radius:Math.PI,confirm:false};
  if(e.key==='denis')return {kind:'line',range:10,radius:.336,confirm:false,championsOnly:true};
@@ -75,14 +75,18 @@ export function castPoint(e,point,spec,bounds=WORLD){
  const d=direction(e,point),len=Math.min(spec.range,distance(e,point));return {x:clamp(e.x+d.x*len,bounds.x+e.radius,bounds.x+bounds.w-e.radius),y:clamp(e.y+d.y*len,bounds.y+e.radius,bounds.y+bounds.h-e.radius)};
 }
 export function targetingPreview(r,g){
- if((!g.targeting&&!g.mobileAim)||!g.player.alive||g.mobileAim?.slot==='basic')return;
- const slot=g.mobileAim?.slot||g.targeting.slot,e=g.player,spec=skillTargeting(g,e,slot),p=castPoint(e,g.input.aim,spec,g.bounds),d=direction(e,p),color=slot==='r'?'#e4bbff':'#8ee5ed',c=r.ctx;
+ if(!g.mobileAim||!g.player.alive||g.mobileAim.slot==='basic')return;
+ const slot=g.mobileAim.slot,e=g.player,spec=skillTargeting(g,e,slot),p=castPoint(e,g.input.aim,spec,g.bounds),d=direction(e,p),color=slot==='r'?'#e4bbff':'#8ee5ed',c=r.ctx;
  c.save();c.setLineDash([.15,.15]);if(spec.range)r.circle(e.x,e.y,spec.range,color+'08',color+'aa',.045);c.setLineDash([]);
+ if(e.key==='outis'&&slot==='q'){
+  const at={x:e.x+d.x*3,y:e.y+d.y*3};
+  r.circle(at.x,at.y,2.5,'#f2dda510','#e8d5a477',.045);c.restore();return;
+ }
  if(e.key==='nikolai'&&slot==='r'){
-  const targets=Nikolai.ultimateTargets(g,e),selected=Nikolai.ultimateTarget(g,e,g.input.aim,{targetId:g.mobileAim?.autoTarget??g.targeting?.targetId});
+  const targets=Nikolai.ultimateTargets(g,e),selected=Nikolai.ultimateTarget(g,e,g.input.aim,{targetId:g.mobileAim.autoTarget});
   for(const t of targets)r.circle(t.x,t.y,t.radius+.18,null,'#ffa44e88',.04);
   if(selected){r.circle(selected.x,selected.y,selected.radius+.32,'#ff9c4d28','#ffbd72',.07);r.line([{x:e.x,y:e.y},{x:selected.x,y:selected.y}],'#ffb35d88',.035);}
-  if(!g.mobileAim)r.text('적 챔피언 지정 · 좌클릭 시전 · 우클릭 / Esc 취소',e.x,e.y+2.2,'#ffd1a0',.32);c.restore();return;
+  c.restore();return;
  }
  if(['circle','self','target'].includes(spec.kind)){r.circle(p.x,p.y,spec.radius,color+'25',color,.075);if(spec.innerRadius)r.circle(p.x,p.y,spec.innerRadius,'#f2bbec18','#f2bbec',.055);r.circle(p.x,p.y,.16,color);}
  if(spec.kind==='line'){
@@ -90,5 +94,5 @@ export function targetingPreview(r,g){
   r.polygon([[e.x+side.x,e.y+side.y],[end.x+side.x,end.y+side.y],[end.x-side.x,end.y-side.y],[e.x-side.x,e.y-side.y]],color+'20',color);if(spec.impact)r.circle(end.x,end.y,spec.impact,null,color+'77',.06);
  }
  if(spec.kind==='cone'){const angle=Math.atan2(d.y,d.x);const offset=spec.offset||0,x=e.x+d.x*offset,y=e.y+d.y*offset;c.beginPath();c.moveTo(x,y);c.arc(x,y,spec.range-offset,angle-spec.radius/2,angle+spec.radius/2);c.closePath();c.fillStyle=color+'22';c.fill();c.strokeStyle=color;c.lineWidth=.06;c.stroke();}
- if(!g.mobileAim)r.text('좌클릭 시전 · 우클릭 / Esc 취소',e.x,e.y+2.2,color,.32);c.restore();
+ c.restore();
 }

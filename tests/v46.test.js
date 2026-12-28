@@ -40,7 +40,7 @@ test('Rudolph has a middle support hand and centers an upright staff during the 
 test('Marton, Ahab and Starbuck slam their actual enlarged weapon heads onto a point in front',()=>{
  for(const key of ['marton','ahab','starbuck'])for(const angle of [0,Math.PI/2,Math.PI,-Math.PI/2]){
   const {g,e}=arena(key);e.facing=angle;e.attackFacing=angle;e.visualCast={slot:'r',at:0,angle};const camera=new Camera25D();camera.update(1440,900,e);let pose,head;
-  if(key==='marton'){e.attackAt=0;g.time=.11;pose=forwardGroundStrikePose(g,e,equipmentPose(g,e),camera,.11);head=[.9,.5];}
+  if(key==='marton'){e.attackAt=0;g.time=.11;pose=forwardGroundStrikePose(g,e,equipmentPose(g,e),camera,.11);assert.equal(pose.orientation.flip,angle===Math.PI?-1:1);head=[.9,.5];}
   else if(key==='ahab'){e.state.ahabSlamAt=.45;g.time=.42;pose=ahabSlamPose(g,e,equipmentPose(g,e),camera);head=[.99,.5];}
   else{e.state.starbuckLandedAt=0;pose=starbuckSlamPose(g,e,equipmentPose(g,e),camera);head=[.99,.46];}
   assert.ok(pose);const p=equipmentPose(g,e),front=frontGroundPoint(e,p,camera,{angle}),accent=weaponMotionAccent(key,'swing',pose.progress),m=weaponGeometry(WEAPON_ART[key][0],WEAPON_ART[key][1]*accent.scale),tip=gripSourcePoint(head,m,gripPivot(key));close(pose.hand.x-tip.y,front.x);close(pose.hand.y+tip.x+accent.outward,pose.headY);close(pose.impactPoint.x,front.x);close(pose.impactPoint.y,front.y);const center=camera.worldToScreen(e,.075),target=camera.worldToScreen({x:e.x+Math.cos(angle)*.85,y:e.y+Math.sin(angle)*.85},.075);close((front.x-e.x)*camera.scale,target.x-center.x);close((front.y-e.y-.325)*camera.scale,target.y-center.y);

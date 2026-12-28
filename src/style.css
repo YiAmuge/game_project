@@ -808,3 +808,20 @@ body.in-game .hud #a-btn { border-color:#b4e875ab; background:linear-gradient(#4
 body.in-game .hud #a-btn kbd { color:#cbf58e; }
 body.mobile-ui.in-game .hud #a-btn { right:207px; bottom:116px; background:#83c839b8; border-color:#d7ff97; }
 body.mobile-ui.in-game .hud #a-btn:before { content:"✚"; font-size:25px; color:#edffd5; position:absolute; inset:5px 0 auto; }
+
+/* Shared skill colours and a thumb arc around the main attack. */
+body.in-game:not(.mobile-ui) .hud #basic-btn{--slot:#b94244;--rim:#ef9e9b}
+body.in-game:not(.mobile-ui) .hud #q-btn{--slot:#326ab1;--rim:#94caff}
+body.in-game:not(.mobile-ui) .hud #a-btn{--slot:#83c839;--rim:#d7ff97}
+body.in-game:not(.mobile-ui) .hud #r-btn{--slot:#b39130;--rim:#f5d97d}
+body.in-game:not(.mobile-ui) .hud .ability:is(#basic-btn,#q-btn,#a-btn,#r-btn){
+ background:linear-gradient(160deg,color-mix(in srgb,var(--slot) 70%,#101923),color-mix(in srgb,var(--slot) 20%,#101923));
+ border-color:var(--rim);text-shadow:0 1px 3px #000
+}
+body.in-game:not(.mobile-ui) .hud .ability kbd{color:var(--rim,#ffe1ab)}
+body.mobile-ui.in-game .hud{--edge:env(safe-area-inset-right,0px);--pad:max(0px,env(safe-area-inset-bottom,0px))}
+body.mobile-ui.in-game .hud #basic-btn{right:calc(32px + var(--edge));bottom:calc(31px + var(--pad))}
+body.mobile-ui.in-game .hud #q-btn{right:calc(199px + var(--edge));bottom:calc(26px + var(--pad))}
+body.mobile-ui.in-game .hud #a-btn{right:calc(177px + var(--edge));bottom:calc(106px + var(--pad))}
+body.mobile-ui.in-game .hud #r-btn{right:calc(103px + var(--edge));bottom:calc(165px + var(--pad))}
+body.mobile-ui.in-game .hud #recall-btn{right:calc(283px + var(--edge));bottom:calc(20px + var(--pad))}

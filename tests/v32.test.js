@@ -79,7 +79,7 @@ for(const contact of [true,false])test(`Outis R earns a nonstacking three-second
  const {g,p}=arena('outis'),t=hero(g,contact?22:28,20),base=g.reloadInterval(p);t.hp=1;g.cast(p,'r',{x:30,y:20});run(g,.6);assert.equal(t.alive,false);assert.equal(g.buff(p,'outisReload'),true);close(g.reloadInterval(p),base/1.3);run(g,3.1);close(g.reloadInterval(p),base);
 });
 test('Gahwan line hits near its rectangle corner and excludes targets outside width',()=>{
- const {g,p}=arena('gahwan'),edge=hero(g,26,21.22),outside=hero(g,26,21.24);g.attack(p,{x:30,y:20});run(g,.13);assert.ok(edge.hp<100000);close(outside.hp,100000);const rect=g.effects.filter(f=>f.type==='strikeRect');assert.ok(rect.length>=2);assert.ok(rect.every(f=>f.shape.width===1.5));
+ const {g,p}=arena('gahwan'),edge=hero(g,26,21.22),outside=hero(g,26,21.24);g.attack(p,{x:30,y:20});run(g,.13);assert.ok(edge.hp<100000);close(outside.hp,100000);const rect=g.effects.filter(f=>f.type==='strikeRect');assert.equal(rect.length,1);assert.ok(rect.every(f=>f.shape.width===1.5));
 });
 test('distorted Yan displays full warning before an 80 percent slow and central stun',()=>{
  const {g,p}=arena('yan');p.state.ominous=6;g.cast(p,'r',p);g.units=g.units.filter(e=>e.key!=='yanHand');const t=hero(g,27,20);g.cast(p,'q',t);const f=g.effects.find(f=>f.type==='yanSwordWarning');close(f.life,1.75);close(f.r,7.5);run(g,1.74);close(t.hp,100000);run(g,.02);assert.ok(t.hp<100000);close(g.stat(t,'slow'),.8);close(g.stat(t,'stun'),1);

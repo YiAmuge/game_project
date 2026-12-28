@@ -10,6 +10,7 @@ function unit(g,x=44,y=30,team=1,key='faust'){const t=g.makeChampion(key,team,g.
 const run=(g,s)=>{for(let i=0;i<Math.round(s*120);i++)g.step(1/120);};
 for(const key of Object.keys(CHAMPIONS))test(key+' auxiliary casts independently and advances without invalid cooldowns',()=>{
  const {g,p}=arena(key),t=unit(g,42),ally=unit(g,41,32,0);
+ if(key==='alisa')p.state.heat=2;
  if(key==='yi')p.state.fragments=1;
  if(key==='jamila')p.ammo=4;
  assert.ok(g.cast(p,'a',key==='queequeg'?ally:t,{direction:'up'}));
@@ -84,11 +85,72 @@ test('Denis direct hits accelerate tactical, auxiliary and ultimate, burning tic
  g.cast(p,'a',p,{direction:'left'});p.qCd=p.rCd=10;g.attack(p,t);run(g,.9);
  assert.ok(t.denisBurns[p.id]);near(p.qCd,8.6);near(p.rCd,8.6);near(D.charges(g,p).remaining,9.6);
 });
-test('Rudolph spends twenty for an 0.8 second stun and can use the auxiliary while exhausted',()=>{
- const {g,p}=arena('rudolph'),t=unit(g);p.ammo=20;assert.ok(g.cast(p,'a',t));near(t.status.stun.until,.8);
- run(g,.1);assert.ok(g.stat(p,'silence'));p.aCd=0;assert.ok(g.cast(p,'a',t));near(p.ammo,0);
+test('Rudolph spends twenty for an 0.8 second stun and can use the tactical while exhausted',()=>{
+ const {g,p}=arena('rudolph'),t=unit(g);p.ammo=20;assert.ok(g.cast(p,'q',t));near(t.status.stun.until,.8);
+ run(g,.1);assert.ok(g.stat(p,'silence'));p.qCd=0;assert.ok(g.cast(p,'q',t));near(p.ammo,0);
 });
 test('Queen recast restores normal cooldown progression',()=>{
  const {g,p}=arena('queen');p.qCd=p.rCd=20;g.cast(p,'a',p);run(g,1);near(p.qCd,17);near(p.rCd,17);
  assert.ok(g.cast(p,'a',p));run(g,1);near(p.qCd,16);near(p.rCd,16);
+});
+
+test('mobile Ppui aims at a controlled ally before an injured ally or enemy',async()=>{
+ const {mobileAutoAim}=await import('../src/mobile-aim.js');
+ const {g,p}=arena(),wounded=unit(g,41,30,0),held=unit(g,46,30,0),enemy=unit(g,42);
+ wounded.hp=1;g.status(held,'root',1,2,enemy);
+ assert.equal(mobileAutoAim(g,p,'q').target,held);
+ g.time=2.1;assert.equal(mobileAutoAim(g,p,'q').target,wounded);
+});
+test('Honglu leaves a stationary current that carries new targets three units per second',()=>{
+ const {g,p}=arena('honglu'),first=unit(g,43);
+ assert.ok(g.cast(p,'q',first));near(first.motion.total,2);
+ p.y=38;const late=unit(g,41.5),outside=unit(g,40,34);
+ run(g,.5);near(late.x,43);near(outside.x,40);near(late.y,30);
+ run(g,1.6);assert.ok(!g.zones.some(z=>z.kind==='current'));
+});
+test('Ishmael shock is immediate and halves incoming control duration only during the buff',()=>{
+ const {g,p}=arena('ishmael'),t=unit(g);
+ assert.ok(g.cast(p,'a',p));assert.ok(t.hp<t.maxHp);assert.equal(g.stat(t,'stun'),0);
+ g.status(p,'root',1,2,t);near(p.status.root.until,1);
+ run(g,2.6);g.status(p,'root',1,2,t);near(p.status.root.until-g.time,2);
+});
+test('Heathcliff queues the slam while airborne and strikes at the landing point',async()=>{
+ const {releaseHeath}=await import('../src/reworks.js');
+ const {g,p}=arena('heathcliff'),t=unit(g,46,31);
+ assert.ok(g.cast(p,'q',g.input.aim));run(g,1.45);assert.ok(releaseHeath(g,p,g.input.aim));
+ assert.ok(g.cast(p,'a',p));assert.equal(g.stat(t,'stun'),0);
+ run(g,.82);assert.ok(g.stat(t,'stun'));near(p.state.landPoint.x,p.x);assert.ok(!p.state.landSlam);
+});
+test('Marton cannot root a recently rooted enemy even if charges are restored',()=>{
+ const {g,p}=arena('marton'),t=unit(g,43);
+ const pair=()=>{p.state.reserve={count:2,ready:Infinity};p.qCd=0;assert.ok(g.cast(p,'q',t));assert.ok(g.cast(p,'q',t));};
+ pair();near(g.stat(t,'root'),1);run(g,2);pair();near(g.stat(t,'root'),0);run(g,3.01);pair();near(g.stat(t,'root'),1);
+});
+test('Dongrang collects grown trees behind him within the auxiliary radius',()=>{
+ const {g,p}=arena('dongrang');p.hp=p.maxHp/2;
+ for(const x of [34.8,34.6])g.zones.push({kind:'desireTree',source:p,golden:true,x,y:p.y,until:20});
+ assert.ok(g.cast(p,'a',g.input.aim));near(p.hp,p.maxHp*.57);assert.deepEqual(g.zones.map(z=>z.x),[34.6]);
+});
+test('Kim uses a wide slash on every swing while Salju lasts',()=>{
+ const {g,p}=arena('kim'),t=unit(g,42);p.ammo=0;assert.ok(g.cast(p,'a',p));
+ for(let i=0;i<3;i++){assert.ok(g.attack(p,t));assert.equal(p.state.kimWideSlashSerial,p.attackSerial);run(g,.51);}
+});
+test('Rudolph spends health on auxiliary focus and strikes a 120 degree sector with tactical',()=>{
+ const {g,p}=arena('rudolph'),inside=unit(g,42,33),outside=unit(g,41,33);
+ p.ammo=0;assert.ok(g.cast(p,'a',p));near(p.ammo,35);near(p.hp,p.maxHp*.9);
+ assert.ok(g.cast(p,'q',g.input.aim));near(p.ammo,15);near(g.stat(inside,'stun'),1);near(outside.hp,outside.maxHp);
+});
+test('Kromer removes one second of whistle cooldown per nail detonation',()=>{
+ const {g,p}=arena('kromer'),t=unit(g);assert.ok(g.cast(p,'a',t));near(p.aCd,15);
+ for(let i=0;i<3;i++)g.deal(p,t,10);near(p.aCd,14);
+});
+test('Idle bats share one target scan and wait between unsuccessful searches',async()=>{
+ const {tickBat}=await import('../src/nosferatu.js');
+ const {g,p}=arena('nosferatu');p.state.bloodFeast=600;
+ for(let i=0;i<3;i++)assert.ok(g.cast(p,'q',g.input.aim));
+ const bats=g.units.filter(t=>t.bloodBat);assert.equal(bats.length,3);
+ const hostile=g.hostile.bind(g);let calls=0;
+ g.hostile=(a,b)=>{calls++;return hostile(a,b);};
+ for(let i=0;i<120;i++){g.time=i/120;for(const b of bats)tickBat(g,b,1/120);}
+ assert.ok(calls>0&&calls<=8*g.units.length,calls);
 });

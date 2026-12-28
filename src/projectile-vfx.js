@@ -84,6 +84,17 @@ export class ProjectileVFX {
    if(!this.effectVisible(p,game,camera,style.height))continue;
    let h=this.histories.get(p);if(!h){h=[];this.histories.set(p,h);}if(!h.length||h.at(-1).time!==game.time){h.push({x:p.x,y:p.y,time:game.time,ox:(at.x-base.x)/camera.scale,oy:(at.y-base.y)/camera.scale});if(h.length>(p.denisRound==='armor'?14:5))h.shift();}
    const rotation=style.spin?(game.time-(p.bornAt||0))*28:Math.atan2(next.y-base.y,next.x-base.x);
+   if(p.yanBrand){
+    c.save();c.translate(at.x,at.y);c.rotate(rotation);c.scale(camera.scale,camera.scale);
+    for(let i=0;i<12;i++){
+     const x=-i*.115,y=Math.sin(i*7+game.time*19)*i*.021;
+     c.globalAlpha*=.93;
+     const fog=c.createRadialGradient(x,y,0,x,y,.39);
+     fog.addColorStop(0,i%3?'#080e35':'#5264d8');fog.addColorStop(1,'#20246600');
+     c.fillStyle=fog;c.fillRect(x-.4,y-.4,.8,.8);
+    }
+    c.restore();continue;
+   }
    if(h.length>1){const tail=camera.worldToScreen(h[0],style.height);tail.x+=h[0].ox*camera.scale;tail.y+=h[0].oy*camera.scale;const dx=at.x-tail.x,dy=at.y-tail.y,n=Math.hypot(dx,dy);if(n>1){c.save();c.translate(tail.x,tail.y);c.rotate(Math.atan2(dy,dx));c.globalAlpha=p.denisRound==='armor'?.65:.16;c.drawImage(this.vfx.strokes.texture('pierce',{...style,x:p.x,y:p.y,born:p.bornAt||0}),0,-Math.max(1,width*.45),n,Math.max(2,width*.9));c.restore();}}
    c.save();c.translate(at.x,at.y);c.rotate(rotation);
    if(style.aura){c.save();c.globalAlpha=.75;c.drawImage(this.vfx.strokes.texture('pierce',{...style,x:p.x,y:p.y,born:p.bornAt||0}),-length*.8,-width,length*1.6,width*2);c.restore();}

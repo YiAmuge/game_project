@@ -13,7 +13,7 @@ export function basic(g,e,d){const to={x:e.x+d.x*g.attackRange(e),y:e.y+d.y*g.at
 export function afterDamage(g,e,t,actual,proc,kind,absorbed=0){
  if(!proc||actual+absorbed<=0||e.key!=='kromer'||t.kind!=='champion'||e.team===t.team||!t.alive||t.hp<=0)return;
  const marks=t.state.kromerNails??={},old=marks[e.id],n=old?.until>g.time?old.n:0;
- if(n>=2){delete marks[e.id];g.effects.push({type:'kromerNailBreak',source:e.id,target:t.id,x:t.x,y:t.y,life:.32,maxLife:.32});g.emitSound?.('hit',e,{phase:'kromer-nail-break',element:'blood'});const dealt=g.deal(e,t,t.maxHp*(KROMER.nailRatio+(Effects.empowered(e)?.02:0)),{proc:false,fixed:Effects.empowered(e),rawPower:true,damageKind:kind});g.heal(e,e,dealt,false);}
+ if(n>=2){e.aCd=Math.max(0,e.aCd-1);delete marks[e.id];g.effects.push({type:'kromerNailBreak',source:e.id,target:t.id,x:t.x,y:t.y,life:.32,maxLife:.32});g.emitSound?.('hit',e,{phase:'kromer-nail-break',element:'blood'});const dealt=g.deal(e,t,t.maxHp*(KROMER.nailRatio+(Effects.empowered(e)?.02:0)),{proc:false,fixed:Effects.empowered(e),rawPower:true,damageKind:kind});g.heal(e,e,dealt,false);}
  else if(!g.debuffImmune(t)){marks[e.id]={n:n+1,until:g.time+KROMER.nailDuration};g.triggerDisrupt(e,t);}
 }
 function startGrab(g,e,t,d){

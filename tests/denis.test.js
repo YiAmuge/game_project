@@ -6,13 +6,13 @@ function hero(g,x=44,y=30){const t=g.makeChampion('faust',1,g.nextId);Object.ass
 const near=(a,b)=>assert.ok(Math.abs(a-b)<1e-5,`${a} != ${b}`);const base=n=>damageFormula(n,3,1);
 function burst(g,p,t,round){if(round)assert.ok(g.cast(p,'a',p,{direction:round}));g.input.aim={x:t.x,y:t.y};assert.ok(g.cast(p,'q',t));}
 test('Denis selectable sniper exact base stats and two auxiliary stocks',()=>{const{g,p}=arena();assert.deepEqual(CHAMPIONS.denis.roles,['저격']);assert.equal(CHAMPIONS.denis.recommendedPosition,'bottom');near(p.maxHp,2600);near(g.armor(p),10);near(g.speed(p),3.1);near(g.attackRange(p),8.7);near(g.attackInterval(p),1);near(g.reloadInterval(p),1.2);assert.equal(g.ammoCap(p),5);assert.equal(skillCharges(g,p,'a').current,2);assert.equal(ATLAS_FILES[FRAMES.denis.sheet],'denis');assert.equal(skillTargeting(g,p,'r').range,10);});
-test('basic fires immediately and tactical consumes only the available two or three rounds',()=>{
+test('basic fires immediately and tactical requires and consumes three rounds',()=>{
  const {g,p}=arena(),t=hero(g);g.attack(p,t);assert.equal(g.projectiles.length,1);assert.equal(p.ammo,4);
  for(const count of [1,2,3,4]){
   const {g,p}=arena();p.ammo=count;
-  assert.equal(g.cast(p,'q',t),count>=2);
-  assert.equal(p.ammo,count===1?1:Math.max(0,count-3));
-  if(count>=2)assert.equal(p.state.denisBurst.left,Math.min(count,3)-1);
+  assert.equal(g.cast(p,'q',t),count>=3);
+  assert.equal(p.ammo,count<3?count:Math.max(0,count-3));
+  if(count>=3)assert.equal(p.state.denisBurst.left,Math.min(count,3)-1);
  }
 });
 test('three rounds at quarter-second intervals with tactical cooldown reduction and per-target reward',()=>{const{g,p}=arena(),t=hero(g),times=[],orig=D.fire;const emit=g.emitSound.bind(g);g.emitSound=(k,e,o)=>{if(o?.phase==='denis-basic')times.push(g.time);return emit(k,e,o);};burst(g,p,t);run(g,1.2);assert.equal(times.length,3);for(let i=1;i<3;i++)assert.ok(Math.abs(times[i]-times[0]-i*.25)<.01);near(100000-t.hp,base(200)*3);assert.ok(g.buff(p,'denisReload'));near(g.reloadMultiplier(p),1.5);near(p.qCd,12-1.2-1.5);});
