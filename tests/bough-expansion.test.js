@@ -42,7 +42,14 @@ test('two fast hands share damage cadence without skipping the next rounded atta
  const{g,p}=arena('yan'),t=foe(g,42);p.upgrades.reload=3;p.state.ominous=6;g.cast(p,'r',p);const hs=Yan.hands(g,p);for(const h of hs)Object.assign(h,{x:t.x,y:t.y,attached:false,goal:{x:t.x,y:t.y},nextStrike:0});Yan.tickHand(g,hs[0],0);const hit=100000-t.hp;Yan.tickHand(g,hs[1],0);near(100000-t.hp,hit);g.time=hs[0].nextStrike;Yan.tickHand(g,hs[0],0);Yan.tickHand(g,hs[1],0);near(100000-t.hp,hit*2);
 });
 test('Sora fourth transformation becomes permanent with rounded one-third stats and ten-second tactical',()=>{const{g,p}=arena('sora');p.soraTransforms=3;p.state.unlock=5;g.cast(p,'r',p);assert.equal(p.buffs.soraEgo,Infinity);assert.equal(p.soraTransforms,4);near(E.roundStat(p,1.12),1.04);near(E.roundStat(p,.8),.93);near(g.cooldown(p,'q')*(1+g.haste(p)),10);});
-test('Myo tactical ammunition is independent, follows cap changes and shares external changes',()=>{const{g,p}=arena('myo'),ammo=p.ammo;g.cast(p,'q',g.input.aim);assert.equal(p.ammo,ammo);assert.equal(p.state.myoTacticalAmmo,ammo-1);p.augments.push('magazine2');g.refreshEquipment(p);assert.equal(g.ammoCap(p),ammo+2);g.changeAmmo(p,-1);assert.equal(p.ammo,ammo-1);assert.equal(p.state.myoTacticalAmmo,ammo-2);});
+test('Myo reduces auxiliary and ultimate cooldowns and uses shared ammunition',()=>{
+ const {g,p}=arena('myo'),ammo=p.ammo;
+ for(const slot of ['a','r']){
+  near(B.cooldown(p,slot,CHAMPIONS.myo[slot]),CHAMPIONS.myo[slot]-5);
+ }
+ assert.ok(g.cast(p,'q',g.input.aim));assert.equal(p.ammo,ammo-1);
+ assert.ok(g.cast(p,'a',p));assert.equal(p.ammo,ammo);
+});
 test('Rudolph depletion grants returns, including R, and death consumes stacks for respawn reduction',()=>{const{g,p}=arena('rudolph');g.cast(p,'r',g.input.aim);Skills.tick(g,p,0);assert.equal(p.rudolphReturns,1);p.rudolphReturns=20;g.kill(p,p);assert.equal(p.rudolphReturns,0);near(p.boughRespawnReduction,.5);});
 test('Queen tactical fires immediately; Nosferatu ranges expand',()=>{const{g,p}=arena('queen');g.cast(p,'q',g.input.aim);assert.ok(p.state.queenQ.hits>=1);const n=arena('nosferatu');n.p.state.bloodFeast=10000;n.g.cast(n.p,'r',{x:49,y:30});assert.ok(n.p.x>48);});
 test('Kim gets a full second of movable counter preparation and successful counter cooldown refund',()=>{const{g,p}=arena('kim'),t=foe(g);g.cast(p,'r',t);near(p.channelUntil,1);g.input.x=1;run(g,.2);assert.ok(p.x>40);const cd=p.rCd;g.deal(t,p,100,{fixed:true,proc:false});assert.ok(p.rCd<cd*.51);assert.ok(g.projectiles.every(b=>b.fixedRatio===.2));});

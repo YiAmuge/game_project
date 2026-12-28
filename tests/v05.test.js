@@ -89,8 +89,8 @@ test('K ampule restores fatal damage once per sixty seconds and clears control',
 test('battle haste requires three seconds of continuous combat and clears out of combat',()=>{
  const {g,p,t}=quiet();p.augments=['battleHaste'];for(let i=0;i<110;i++){if(i%30===0)g.deal(p,t,1);g.step(1/30);}assert.ok(g.buff(p,'augBattleHaste'));close(g.haste(p),.25);run(g,3.1);assert.equal(g.buff(p,'augBattleHaste'),false);
 });
-test('Gahwan gaze becomes contempt at seven hits and amplifies skills but not basics',()=>{
- const {g,p,t}=quiet('gahwan');for(let i=0;i<7;i++)g.deal(p,t,1,{damageKind:'basic'});assert.ok(t.state.contempt[p.id]>g.time);let hp=t.hp;g.deal(p,t,100,{proc:false,damageKind:'basic'});const basic=hp-t.hp;hp=t.hp;g.deal(p,t,100,{proc:false,damageKind:'skill'});close((hp-t.hp)/basic,1.12);
+test('Gahwan gaze becomes contempt at five hits and amplifies both basics and skills',()=>{
+ const {g,p,t}=quiet('gahwan');for(let i=0;i<5;i++)g.deal(p,t,1,{damageKind:'basic'});assert.ok(t.state.contempt[p.id]>g.time);let hp=t.hp;g.deal(p,t,100,{proc:false,damageKind:'basic'});const basic=hp-t.hp;hp=t.hp;g.deal(p,t,100,{proc:false,damageKind:'skill'});close((hp-t.hp)/basic,1);
 });
 test('Nelly has two replenishing knife charges and a forced ultimate mark preserves the next three hits',()=>{
  const {g,p,t}=quiet('nelly');assert.equal(p.state.knifeCharges,2);g.cast(p,'q',t);assert.equal(p.state.knifeCharges,1);assert.ok(g.cast(p,'q',t));assert.equal(p.state.knifeCharges,0);assert.equal(g.cast(p,'q',t),false);g.time=10.1;g.step(.01);assert.equal(p.state.knifeCharges,1);

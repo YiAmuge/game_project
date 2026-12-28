@@ -7,7 +7,10 @@ export function effectAtlas(){if(!atlas){atlas=new Image();const embedded=docume
 const random=n=>{const x=Math.sin(n*127.1+311.7)*43758.5453;return x-Math.floor(x);};
 export function mourningButterflies(g,e){
  if(!e.alive||!has(e,'reloadStacks')||(e.state.augReloadStacks||0)<5)return[];
- return Array.from({length:AUGMENT_FX.butterflies},(_,i)=>{const duration=.85+random(e.id*13+i)*.55,clock=g.time/duration+i*.213,cycle=Math.floor(clock),phase=clock-cycle,seed=e.id*937+i*53+cycle*197,a=random(seed)*Math.PI*2,r=.35+random(seed+1)*.8;return{x:Math.cos(a)*r,y:Math.sin(a)*r,height:.35+random(seed+2)*1.85,angle:random(seed+3)*Math.PI*2,alpha:Math.sin(phase*Math.PI)**2*.9,size:.30+random(seed+4)*.14,frame:i%2?'butterflyBlack':'butterflyWhite'};});
+ return flutterParticles(g,e,AUGMENT_FX.butterflies);
+}
+export function flutterParticles(g,e,count){
+ return Array.from({length:count},(_,i)=>{const duration=.85+random(e.id*13+i)*.55,clock=g.time/duration+i*.213,cycle=Math.floor(clock),phase=clock-cycle,seed=e.id*937+i*53+cycle*197,a=random(seed)*Math.PI*2,r=.35+random(seed+1)*.8;return{x:Math.cos(a)*r,y:Math.sin(a)*r,height:.35+random(seed+2)*1.85,angle:random(seed+3)*Math.PI*2,alpha:Math.sin(phase*Math.PI)**2*.9,size:.30+random(seed+4)*.14,frame:i%2?'butterflyBlack':'butterflyWhite'};});
 }
 export function antimatterParticles(g,e){
  if(!e.alive||!has(e,'antimatter'))return[];

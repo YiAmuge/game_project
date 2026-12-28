@@ -116,12 +116,20 @@ export function championHud(r,e,g){
   const nikolaiGlow=e.key==='nikolai'&&e.state.cuttingUntil>g.time;if(nikolaiGlow){c.save();c.shadowColor='#ff9a36';c.shadowBlur=9;}
   for(let i=0;i<cap;i++){const px=x+i*(w+gap);c.fillStyle='#14221e';c.fillRect(px,resourceY,w,.18);c.strokeStyle='#6b7560';c.lineWidth=.025;c.strokeRect(px,resourceY,w,.18);const fraction=i<Math.floor(e.ammo)?1:i===Math.floor(e.ammo)&&e.key!=='ezra'?Math.min(1,e.reloadProgress/g.reloadInterval(e)):0;c.fillStyle=i<e.ammo?(nikolaiGlow?'#ff9a36':'#f2d07c'):'#95885f';c.fillRect(px+.015,resourceY+.015,(w-.03)*fraction,.15);}if(nikolaiGlow)c.restore();
  }
- if(e.key==='myo'&&Effects.empowered(e)){const ratio=(e.state.myoTacticalAmmo??cap)/cap,gy=resourceY+.3;c.fillStyle='#1c2935';c.fillRect(x,gy,width,.15);c.fillStyle='#91c8df';c.fillRect(x,gy,width*ratio,.15);r.text('Q '+Math.floor(e.state.myoTacticalAmmo??cap)+' / '+cap,e.x,gy+.075,'#e7f5ff',.17);}
+ const command=e.state.nikolaiCommand;
+ const timer=e.key==='queen'&&g.buff(e,'hateLight')?[(e.buffs.hateLight-g.time)/5,'#ffdb45']:
+  command?.until>g.time?[(command.until-g.time)/5,command.converted?'#ef2634':'#ff5926']:
+  e.state.bloodCharge?[(g.time-e.state.bloodCharge.at)/2,'#f63250']:null;
+ if(timer){
+  const y=resourceY+.3;
+  c.fillStyle='#201720';c.fillRect(x,y,width,.15);
+  c.fillStyle=timer[1];c.fillRect(x,y,width*Math.min(1,Math.max(0,timer[0])),.15);
+ }
  if(e.key==='maxim'&&e.state.maximQ){const q=e.state.maximQ,ratio=Math.max(0,Math.min(1,(q.until-g.time)/(q.until-q.at))),gy=resourceY+.30;c.fillStyle='#312116';c.fillRect(x,gy,width,.13);c.fillStyle='#f6ab4c';c.fillRect(x,gy,width*ratio,.13);c.strokeStyle='#ba8749';c.lineWidth=.025;c.strokeRect(x,gy,width,.13);}
  if(e.key==='ezra'&&e.state.ezraReloading){c.fillStyle='#25251e';c.fillRect(x,resourceY+.30,width,.10);c.fillStyle='#e5cc78';c.fillRect(x,resourceY+.30,width*Math.min(1,e.reloadProgress/EZRA.reload),.10);}
  if(e.key==='jamila'&&e.state.lcaReload){c.fillStyle='#25251e';c.fillRect(x,resourceY+.30,width,.10);c.fillStyle='#e5cc78';c.fillRect(x,resourceY+.30,width*reloadFraction(e),.10);}
  if(e.key==='gubo'&&g.buff(e,'guboReload')){const left=e.buffs.guboReload-g.time;c.fillStyle='#2c1019';c.fillRect(x,resourceY+.32,width,.13);c.fillStyle='#a72b47';c.fillRect(x,resourceY+.32,width*Math.min(1,left/4),.13);r.text(`흉탄 ${left.toFixed(1)}s · 아군 ≤35%`,e.x,resourceY+.64,'#ec93a4',.22);}
- if(gauge){const gy=resourceY+.36+(e.key==='gubo'&&g.buff(e,'guboReload')?.55:0);c.fillStyle='#111e26';c.fillRect(x,gy,width,.17);c.fillStyle=gauge.color;c.fillRect(x,gy,width*gauge.ratio,.17);c.strokeStyle=gauge.color;c.lineWidth=.025;c.strokeRect(x,gy,width,.17);if(!gauge.timer&&gauge.max>1&&gauge.max<=12)for(let i=1;i<gauge.max;i++){c.fillStyle='#13202c';c.fillRect(x+width*i/gauge.max-.015,gy,.03,.17);}r.text(gauge.label,e.x,gy+.36,gauge.color,.205);}
+ if(gauge){const gy=resourceY+.36+(timer ? .21 : 0)+(e.key==='gubo'&&g.buff(e,'guboReload')?.55:0);c.fillStyle='#111e26';c.fillRect(x,gy,width,.17);c.fillStyle=gauge.color;c.fillRect(x,gy,width*gauge.ratio,.17);c.strokeStyle=gauge.color;c.lineWidth=.025;c.strokeRect(x,gy,width,.17);if(!gauge.timer&&gauge.max>1&&gauge.max<=12)for(let i=1;i<gauge.max;i++){c.fillStyle='#13202c';c.fillRect(x+width*i/gauge.max-.015,gy,.03,.17);}r.text(gauge.label,e.x,gy+.36,gauge.color,.205);}
  if(g.champions(e.team).some(a=>a.alive&&g.canGuboHitAlly(a,e)))flameHealthBorder(r,e,g,x,y,width);
  if(g.bounty(e)){r.polygon([[e.x-.92,e.y-.05],[e.x-.56,e.y-.05],[e.x-.47,e.y+.23],[e.x-.58,e.y+.4],[e.x-.91,e.y+.37],[e.x-1,e.y+.15]],'#c39b50','#3c2e19');r.text('¤',e.x-.74,e.y+.2,'#fff0a3',.23);}
  if(e.player&&!towerTargeters(g,e).length){const head=overheadY(e,g);r.polygon([[e.x-.13,head-.25],[e.x+.13,head-.25],[e.x,head-.03]],'#ead18a');}

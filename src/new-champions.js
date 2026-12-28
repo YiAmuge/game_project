@@ -46,8 +46,21 @@ export function validate(g,e,slot,p){
  return true;
 }
 export function recast(g,e,slot){return e.key==='ahab'&&slot==='r'&&e.state.recastUntil>g.time;}
-export function receivedMultiplier(g,e,t,kind){return e.key==='gahwan'&&kind==='skill'&&t.state?.contempt?.[e.id]>g.time?1.12:1;}
+export function receivedMultiplier(g,e,t,kind){return e.key==='gahwan'&&t.state?.contempt?.[e.id]>g.time?1.15:1;}
 function refundKnife(g,e){const s=e.state;if(Number.isFinite(s.knifeReady))s.knifeReady=g.time+Math.max(0,s.knifeReady-g.time)*.5;}
+// One cast consumes the buff on its first hit. All knives share the same target set.
+function binding(g,e){
+ const seen=new Set();
+ return t=>{
+  if(!seen.size){
+   if(!(e.state.bindUntil>g.time))return;
+   delete e.state.bindUntil;
+  }
+  if(seen.has(t.id))return;
+  seen.add(t.id);
+  g.status(t,'root',1,.7,e);g.status(t,'disarm',1,.7,e);
+ };
+}
 function nellyMark(g,e,t,force=false){
  if(g.debuffImmune?.(t))return;
  t.state.nellyMarks??={};let mark=t.state.nellyMarks[e.id];
@@ -66,7 +79,7 @@ export function basic(g,e,p,d){
  switch(e.key){
  case 'gahwan':
   rectangle(g,e,d,g.attackRange(e),1.5,160);return true;
- case 'nelly':g.cone(e,d,g.attackRange(e),1.2,210);return true;
+ case 'nelly':g.cone(e,d,g.attackRange(e),1.2,210,binding(g,e));return true;
  case 'ahab':{
   let primaryBonus=0;
   g.bullet(e,d,182,g.attackRange(e),{speed:16,width:.22,beforeHit:(t,shot)=>{primaryBonus=harpoonBonus(g,e,t);shot.damage*=primaryBonus;},onHit:t=>{
@@ -84,7 +97,7 @@ export function cast(g,e,slot,p,d){
  if(e.key==='gahwan'){
   if(slot==='q'){
    const len=Math.min(8.2,distance(e,p)),center={x:e.x+d.x*len,y:e.y+d.y*len};
-   for(let i=0;i<5;i++)g.schedule(e,i*.13,()=>{area(g,e,center,2.5,39,t=>{if(t.state?.contempt?.[e.id]>g.time)g.status(t,'slow',.5,2,e);else g.status(t,'slow',.25,1.5,e);});g.effects.push({type:'gahwanCut',source:e.id,slot:'q',shape:{kind:'circle',range:2.5},...center,angle:e.facing+(i%2?-.55:.55),r:2.5,theme:e.key,life:.22,maxLife:.22});});
+   for(let i=0;i<5;i++)g.schedule(e,i*.13,()=>{area(g,e,center,2.5,42,t=>{if(t.state?.contempt?.[e.id]>g.time)g.status(t,'slow',.5,2,e);else g.status(t,'slow',.25,1.5,e);});g.effects.push({type:'gahwanCut',source:e.id,slot:'q',shape:{kind:'circle',range:2.5},...center,angle:e.facing+(i%2?-.55:.55),r:2.5,theme:e.key,life:.22,maxLife:.22});});
   }else{
    Gahwan.cast(g,e,d);
   }
@@ -92,12 +105,12 @@ export function cast(g,e,slot,p,d){
  }
  if(e.key==='nelly'){
   if(slot==='q'){
-   s.knifeCharges=(s.knifeCharges??2)-1;if(!Number.isFinite(s.knifeReady))s.knifeReady=g.time+g.cooldown(e,'q');e.qCd=s.knifeCharges>0?0:s.knifeReady-g.time;let refunded=false;const hits=new Map();
-   for(const off of [-.28,-.14,0,.14,.28])g.bullet(e,{x:Math.cos(e.facing+off),y:Math.sin(e.facing+off)},70,7,{speed:18,pierce:Infinity,beforeHit:(t,p)=>{const n=hits.get(t.id)||0;p.damage=n?56:70;hits.set(t.id,n+1);e.state.knifeRefundCast=true;if(!refunded&&t.state?.nellyMarks?.[e.id]?.active){refunded=true;refundKnife(g,e);}},onHit:()=>{delete e.state.knifeRefundCast;}});
+   s.knifeCharges=(s.knifeCharges??2)-1;if(!Number.isFinite(s.knifeReady))s.knifeReady=g.time+g.cooldown(e,'q');e.qCd=s.knifeCharges>0?0:s.knifeReady-g.time;let refunded=false;const hits=new Map(),bind=binding(g,e);
+   for(const off of [-.28,-.14,0,.14,.28])g.bullet(e,{x:Math.cos(e.facing+off),y:Math.sin(e.facing+off)},70,7,{speed:18,pierce:Infinity,beforeHit:(t,p)=>{const n=hits.get(t.id)||0;p.damage=n?56:70;hits.set(t.id,n+1);e.state.knifeRefundCast=true;if(!refunded&&t.state?.nellyMarks?.[e.id]?.active){refunded=true;refundKnife(g,e);}},onHit:t=>{delete e.state.knifeRefundCast;bind(t);}});
   }else{
    e.ammo=Math.min(g.ammoCap(e),e.ammo+2);g.teleport(e,g.safeLanding(e,p,7));const t=targetAt(g,e,e,1.2);
    // Apply the forced mark after the opening strike so the following three hits preserve it.
-   if(t){g.deal(e,t,300);if(t.alive){nellyMark(g,e,t,true);}}g.effects.push({type:'slash',x:e.x,y:e.y,r:2,angle:e.facing,spread:2.8,theme:e.key,life:.5,maxLife:.5});
+   if(t){g.deal(e,t,300);if(t.alive){binding(g,e)(t);nellyMark(g,e,t,true);}}g.effects.push({type:'slash',x:e.x,y:e.y,r:2,angle:e.facing,spread:2.8,theme:e.key,life:.5,maxLife:.5});
   }return true;
  }
  if(e.key==='ahab'){

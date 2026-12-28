@@ -110,6 +110,7 @@ export function convertedShield(g,e,amount){
 }
 const CC=new Set(['stun','root','silence','slow','disarm','taunt','captured','netCapture','yanLock','knock']);
 export function interceptCC(g,e,key,amount,seconds){
+ if(e.state?.waveGuard&&g.buff(e,'ishmaelShield')&&CC.has(key)&&amount>0&&seconds>0){delete e.state.waveGuard;return true;}
  if(!has(e,'traumaGuard')||!CC.has(key)||!(amount>0&&seconds>0)||(e.state.traumaReady||0)>g.time)return false;
  e.state.traumaReady=g.time+16;g.changeAmmo(e,e.key==='rudolph'?15:1);
  g.effects.push({type:'traumaField',source:e.id,x:e.x,y:e.y,r:1,color:'#ffffff',life:.6,maxLife:.6});return true;

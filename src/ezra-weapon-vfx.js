@@ -31,7 +31,7 @@ const crumbs=['#fff4ce','#ffb633','#b4de39','#ffda28','#ffedb1','#82b819','#db7b
 const smooth=t=>t<=0?0:t>=1?1:t*t*(3-2*t);
 const eatingAge=(g,e)=>g.time-(e.visuals?.sandwichAt??-Infinity);
 
-// The whole sprite dips into the bite, then bounces back with the crumbs.
+// The hand and sandwich bounce together at each bite.
 export function sandwichBob(g,e){
  const age=eatingAge(g,e);
  if(age<0||age>=duration+.2)return 0;
@@ -68,7 +68,7 @@ export function drawSandwich(c,g,e,p){
  c.translate(.178,-1.46); // mouth in ezra-v103
  if(holding){
   c.save();
-  c.translate(-.59*(1-lift)+.075*recoil,.49*(1-lift)+.19*recoil);
+  c.translate(-.59*(1-lift)+.075*recoil,.49*(1-lift)+.19*recoil+sandwichBob(g,e));
   c.rotate(.5*lift-.16*recoil);
   // Move the remaining crust closer to the lips after each bite.
   const eaten=count ? .19*(count-1+smooth(since/.16)) : 0;

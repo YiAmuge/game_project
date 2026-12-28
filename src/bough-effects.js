@@ -36,7 +36,6 @@ export function spend(g,e,slot){
 export function purchase(g,e){
  if(chargeSlot(e)){stock(g,e);syncStock(g,e);}
  if(e.key==='moses'){e.state.mosesCharges=Math.min(3,(e.state.mosesCharges??2)+1);e.state.mosesAir=(e.state.mosesAir||0)+20;}
- if(e.key==='myo'){e.state.myoTacticalAmmo=g.ammoCap(e);e.state.myoTacticalReload=0;}
  if(e.key==='dongbaek'&&Number.isFinite(e.state.petalReady))e.state.petalReady=Math.min(e.state.petalReady,g.time+3);
  if(soleil(e)){e.ammo=Math.min(1,e.ammo);delete e.state.fistGrowth;delete e.state.fistGrowthUntil;}
 }
@@ -58,9 +57,4 @@ export function tick(g,e,dt){
  const s=stock(g,e);if(s){const slot=chargeSlot(e);while(s.current<2&&s.ready<=g.time+1e-8){s.current++;s.ready=s.current<2?s.ready+g.cooldown(e,slot):Infinity;}syncStock(g,e);}
  if(!empowered(e))return;
  if(e.key==='ppui'&&e.state.boughPulseSteps!==pulseSteps(e)){e.state.boughPulseSteps=pulseSteps(e);g.refreshEquipment(e);}
- if(e.key==='myo'){
-  const cap=g.ammoCap(e);e.state.myoTacticalAmmo=Math.min(cap,e.state.myoTacticalAmmo??cap);
-  if(e.state.myoTacticalAmmo<cap){e.state.myoTacticalReload=(e.state.myoTacticalReload||0)+dt*g.reloadRate(e);const every=g.reloadInterval(e);while(e.state.myoTacticalReload+1e-8>=every&&e.state.myoTacticalAmmo<cap){e.state.myoTacticalReload-=every;e.state.myoTacticalAmmo++;}}
-  else e.state.myoTacticalReload=0;
- }
 }

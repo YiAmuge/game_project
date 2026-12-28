@@ -74,6 +74,31 @@ with sync_playwright() as pw:
    advance(.05)}""",key)
    p.wait_for_timeout(110)
    assert not errors,(key,errors[:2])
+  p.evaluate(SETUP,'nosferatu')
+  p.evaluate('__moba.game.player.state.bloodFeast=750')
+  p.wait_for_timeout(250)
+  if touch:
+   rect=p.locator('#a-btn').bounding_box()
+   touch_session=p.context.new_cdp_session(p)
+   touch_session.send('Input.dispatchTouchEvent',{'type':'touchStart','touchPoints':[{'x':rect['x']+rect['width']/2,'y':rect['y']+rect['height']/2}]})
+  else:p.keyboard.down('Shift')
+  p.wait_for_function('!!__moba.game.player.state.bloodCharge',timeout=3000)
+  p.evaluate('advance(1)')
+  if touch:touch_session.send('Input.dispatchTouchEvent',{'type':'touchEnd','touchPoints':[]})
+  else:p.keyboard.up('Shift')
+  p.wait_for_function('__moba.game.player.state.bloodFeast===855',timeout=3000)
+  assert p.evaluate('__moba.game.shield(__moba.game.player)>0')
+  if not touch:
+   p.evaluate(SETUP,'moses')
+   p.mouse.move(700,420)
+   p.mouse.down(button='right')
+   p.mouse.move(625,420)
+   assert p.evaluate('__moba.dragging.choice')=='left'
+   assert not p.evaluate('__moba.game.player.state.smokeQueue.length')
+   p.mouse.up(button='right')
+   assert p.evaluate('__moba.game.player.state.smokeQueue')==['left']
+   p.mouse.click(700,420,button='right')
+   assert p.evaluate('__moba.game.player.state.smokeQueue')==['left']
   p.evaluate(SETUP,'denis')
   if touch:
    p.wait_for_timeout(200)
@@ -87,8 +112,8 @@ with sync_playwright() as pw:
   else:
    p.mouse.move(720,220)
    p.keyboard.down('Shift')
-   assert p.evaluate('__moba.game.player.state.denisRound')=='ice'
-   p.mouse.move(900,440)
+   assert not p.evaluate('__moba.game.player.state.denisRound')
+   p.mouse.move(720,100)
    p.keyboard.up('Shift')
    assert p.evaluate('__moba.game.player.state.denisRound')=='ice'
    p.mouse.click(620,240,button='right')

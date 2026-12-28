@@ -9,7 +9,7 @@ export const dongbaekRadius=hit=>DONGBAEK_R.minRadius+(DONGBAEK_R.maxRadius-DONG
 export function init(g,e){if(e.key==='dongbaek'){e.state.petals=3;e.state.petalReady=Infinity;}if(e.key==='dongrang'){e.totalHealingReceived=0;}}
 export function ultGrowth(e){const n=Math.floor((e.totalHealingReceived||0)/1000);return {radius:3.2+Math.min(2,Math.floor(n/3)*.1),damage:180+n*25};}
 export function validate(g,e,slot,p){
- if(e.key==='myo'&&slot==='q')return (Effects.empowered(e)?(e.state.myoTacticalAmmo??g.ammoCap(e)):e.ammo)>=1&&!g.buff(e,'rabbitFrenzy');
+ if(e.key==='myo'&&slot==='q')return e.ammo>=1&&!g.buff(e,'rabbitFrenzy');
  if(e.key==='dongrang'&&slot==='r')return !g.stat(e,'root')&&!g.blocked(p.x,p.y,e.radius);
  if(e.key==='dongrang'&&slot==='q')return !g.blocked(p.x,p.y,.15);
  return true;
@@ -45,7 +45,7 @@ export function cast(g,e,slot,p,d){
  const s=e.state;
  if(e.key==='myo'){
   if(slot==='q'){
-   e.qCd=Math.max(e.qCd,.15);if(Effects.empowered(e))e.state.myoTacticalAmmo=(e.state.myoTacticalAmmo??g.ammoCap(e))-1;else e.ammo-=1;e.attackCd=Math.max(e.attackCd,.35);e.lastAttackAt=g.time;
+   e.qCd=Math.max(e.qCd,.15);e.ammo-=1;e.attackCd=Math.max(e.attackCd,.35);e.lastAttackAt=g.time;
    for(let i=0;i<4;i++)g.schedule(e,i*.075,()=>{const a=Math.atan2(d.y,d.x)+(i-1.5)*.045;e.state.myoShotAt=g.time;e.state.myoShotFacing=a;g.bullet(e,{x:Math.cos(a),y:Math.sin(a)},65,7,{slot:'q',speed:24,width:.14,onHit:t=>{if(t.kind==='champion'&&!g.debuffImmune?.(t)){t.state.rabbitMark??={};t.state.rabbitMark[e.id]=g.time+3;t.visuals.rabbitMark={until:g.time+3,theme:'myo'};}}});});
   }else{g.addBuff(e,'rabbitFrenzy',4.5,{copy:false});s.frenzyWas=true;e.ammo=Math.min(g.ammoCap(e),e.ammo+1);}return true;
  }

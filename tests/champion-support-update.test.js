@@ -90,7 +90,7 @@ test('Gahwan waits 1.5 seconds then hits every enemy champion in the forward hal
 });
 test('existing contempt adds 100 damage, fifteen-percent power and armor weakness, and a 1.2-second stun',()=>{
  const {g,p}=arena('gahwan'),t=hero(g);t.armor=40;Gahwan.contempt(g,p,t);const power=g.combatPower(t);g.cast(p,'r',g.input.aim);run(g,1.76);
- near(t.maxHp-t.hp,damage(g,p,450)*1.12/1.4);near(g.combatPower(t),power*.85);near(g.armor(t),34);near(g.stat(t,'stun'),1);run(g,.96);near(g.stat(t,'stun'),0);run(g,2.05);near(g.armor(t),40);near(g.combatPower(t),power);
+ near(t.maxHp-t.hp,damage(g,p,450)*1.15/1.4);near(g.combatPower(t),power*.85);near(g.armor(t),34);near(g.stat(t,'stun'),1);run(g,.96);near(g.stat(t,'stun'),0);run(g,2.05);near(g.armor(t),40);near(g.combatPower(t),power);
 });
 test('Gahwan ultimate marks shielded hits but never marks or slows an invulnerable target',()=>{
  const {g,p}=arena('gahwan'),immune=hero(g),shielded=hero(g,1,44);immune.invulnerableUntil=10;g.addShield(shielded,1000,'test-shield',10);

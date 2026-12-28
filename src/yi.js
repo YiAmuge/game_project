@@ -17,7 +17,6 @@ export function updateZone(g,z){
 
 export function gain(e){e.state.fragments=Math.min(5,(e.state.fragments||0)+1);}
 export function shardHit(g,e,t){
- if(e.state.fragments)g.status(t,'slow',.03*e.state.fragments,1.5,e);
  if(t.kind!=='champion')return;
  e.state.shardHits=((e.state.shardHits||0)+1)%12;
  if(e.state.shardHits===0)gain(e);

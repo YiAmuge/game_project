@@ -6,7 +6,7 @@ import { WORLD, FOUNTAIN_AREAS } from './data.js';
 import { clamp,distance,direction } from './geometry.js';
 
 // Unspecified tuning is documented in the codex: Q 9s, R radius 7.5, distorted Q 360 damage.
-export const YAN={maxPower:6,markDuration:3,reapply:3,weak:.15,markHeal:200,distortedHeal:.5,duration:20,radius:7.5,chargeTime:1.5,basicRange:3,fullRange:7,width:1.8,basicDamage:50,fullDamage:200,chargeArmor:.065,qRange:5,qDuration:1,qDamage:350,distortedQRange:9,distortedQRadius:7.5,distortedQDamage:360,distortedQDelay:1.75,distortedQInner:3,distortedQBonus:75,distortedQStun:.85,handDamage:55,handEvery:.5,handRadius:3.5,handLeash:10,handSpeed:18,lockDuration:1};
+export const YAN={maxPower:6,markDuration:3,reapply:3,weak:.15,markHeal:200,distortedHeal:.5,duration:20,radius:7.5,chargeTime:1.5,basicRange:3,fullRange:7,width:1.8,basicDamage:50,fullDamage:200,chargeArmor:.065,qRange:5,qDuration:1.5,qDamage:370,distortedQRange:9,distortedQRadius:7.5,distortedQDamage:360,distortedQDelay:1.75,distortedQInner:3,distortedQBonus:75,distortedQStun:.85,handDamage:55,handEvery:.5,handRadius:3.5,handLeash:10,handSpeed:18,lockDuration:1};
 export const distorted=(g,e)=>e.key==='yan'&&g.buff(e,'yanDistorted');
 export const barraging=(g,e)=>e.key==='yan'&&e.state?.yanBarrage?.until>g.time;
 export const ready=(g,e)=>e.key==='yan'&&!distorted(g,e)&&(e.state.ominous||0)>=YAN.maxPower;
@@ -158,7 +158,6 @@ export function tick(g,e,dt){
  e.lastAttackAt=g.time;e.state.yanSweep={at:g.time,angle};g.emitSound?.('slam',e);
  g.action(e,'skill',()=>{
   g.cone(e,q.d,YAN.qRange,Math.PI,YAN.qDamage,t=>g.status(t,'stun',1,1.5,e),{exact:true,visual:false});
-  for(const ally of g.champions(e.team))if(ally.alive&&distance(e,ally)<=6.5)g.addBuff(ally,'yanGuard',3,{copy:false});
  });
  g.effects.push({source:e.id,theme:'yan',type:'yanShock',x:e.x,y:e.y,angle,r:YAN.qRange,life:.4,maxLife:.4});
 }

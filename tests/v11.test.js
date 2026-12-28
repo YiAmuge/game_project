@@ -73,7 +73,7 @@ test('announcement queue is bounded and pause without simulation ticks does not 
 test('Starbuck basic stays in place regardless of ammunition',()=>{
  const {g,p,t}=quiet('starbuck');t.x=41.4;g.attack(p,t);assert.equal(p.motion,undefined);close(g.attackRange(p),3.75);run(g,.5);close(p.x,40);p.attackCd=0;p.ammo=1;g.attack(p,{x:49,y:7});assert.equal(p.motion,undefined);
 });
-test('Starbuck tactical hits a forward fan offset by 1.5 and supports four manual recasts',()=>{const{g,p,t}=quiet('starbuck');Object.assign(t,{x:42,y:8.4});const other=enemy(g,42,5.6),back=enemy(g,38,7);for(let i=0;i<5;i++)assert.ok(g.cast(p,'q',{x:42,y:7}));assert.ok(t.hp<100000);assert.ok(other.hp<100000);close(back.hp,100000);close(skillTargeting(g,p,'q').range,4);close(skillTargeting(g,p,'q').radius,150*Math.PI/180);});
+test('Starbuck tactical hits a forward fan and supports four manual recasts',()=>{const{g,p,t}=quiet('starbuck');Object.assign(t,{x:42,y:8.4});const other=enemy(g,42,5.6),back=enemy(g,38,7);for(let i=0;i<5;i++){assert.ok(g.cast(p,'q',{x:42,y:7}));run(g,.3);}assert.ok(t.hp<100000);assert.ok(other.hp<100000);close(back.hp,100000);close(skillTargeting(g,p,'q').range,4);close(skillTargeting(g,p,'q').radius,150*Math.PI/180);});
 
 test('Ahab gains a third magazine, guard movement and defense, and a 6.5-range ultimate',()=>{
  const {g,p}=quiet('ahab');assert.equal(p.ammo,3);assert.equal(g.ammoCap(p),3);const speed=g.speed(p),armor=g.armor(p);g.cast(p,'a',p);close(g.speed(p)/speed,1.12);close((100+g.armor(p))/(100+armor),1.12);close(skillTargeting(g,p,'r').range,6.5);p.aCd=0;g.cast(p,'a',p);close(g.speed(p),speed);close(g.armor(p),armor);g.cast(p,'r',{x:60,y:7});close(p.x,46.5);close(p.y,7);

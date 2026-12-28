@@ -56,7 +56,7 @@ test('stun cancels charge and death or a new champion cannot retain it',()=>{
  const {g,p}=quiet(),t=target(g);g.attack(p,t);run(g,.5);g.status(p,'stun',1,.3,t);run(g,.02);assert.equal(p.state.yanCharge,undefined);assert.equal(Yan.release(g,p,t),false);close(t.hp,10000);
 });
 test('Yan fires one forward shock after charging and stuns for 1.5 seconds',()=>{
- const {g,p}=quiet(),t=target(g,44),outside=target(g,37);g.cast(p,'q',{x:48,y:7});run(g,.99);close(t.hp,t.maxHp);run(g,.02);close(t.status.stun.until,2.5);const hp=t.hp;assert.ok(hp<10000);run(g,.8);close(t.hp,hp);close(outside.hp,10000);assert.equal(g.effects.filter(f=>f.type==='yanShock').length,0);
+ const {g,p}=quiet(),t=target(g,44),outside=target(g,37);g.cast(p,'q',{x:48,y:7});run(g,1.49);close(t.hp,t.maxHp);run(g,.02);close(t.status.stun.until,3);const hp=t.hp;assert.ok(hp<10000);run(g,.8);close(t.hp,hp);close(outside.hp,10000);assert.equal(g.effects.filter(f=>f.type==='yanShock').length,0);
 });
 test('six stacks bypass normal R cooldown and transformation preserves health ratio with all requested changes',()=>{
  const {g,p}=quiet(),hp=p.maxHp,power=g.powerScale(p),armor=g.armor(p);p.hp=hp*.4;p.rCd=8;transform(g,p);close(p.hp/p.maxHp,.4);close(p.maxHp,hp*1.12);close(g.powerScale(p),power*.9);close((g.armor(p)+100)/(armor+100),1.12);close(p.radius,.48*1.1);close(p.state.ominous,0);assert.ok(Yan.hand(g,p)?.attached);assert.equal(Yan.abilityInfo(g,p).basic,'잠금');

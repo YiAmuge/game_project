@@ -2,12 +2,11 @@ import * as Effects from './bough-effects.js';
 import{absorbOrder}from'./augments.js';
 import{championDescription}from'./champion-reference.js';
 import { distance,direction,segmentDistance } from './geometry.js';
-import { settleBody } from './collision.js';
 import { dash,area } from './skills.js';
 import { RULES } from './data.js';
 
 // Unspecified distances/damage are prototype values, mirrored in the encyclopedia.
-export const SORA={markEvery:3,markDuration:6,passiveRange:5,passiveCap:2,maxUnlock:5,ultimateRange:8,egoDuration:12,egoPower:.12,egoReload:.15,egoArmor:.9,basicDamage:220,basicRange:1.33,basicRadius:1.15,egoDamage:110,egoHits:2,egoHitDelay:.10,egoRadius:2.7,qRange:7,egoQRange:5.6,qWidth:(.48+.08)*1.7*1.2,qDamage:210,qShield:250,egoQDamage:120,egoQCharges:2,egoQCooldown:6,egoQSpeed:RULES.dashSpeed*3,egoHitWidth:.8,trailDamage:45,trailWidth:.8*1.3,trailLengthScale:1.1,trailEvery:.3,trailDuration:1.2};
+export const SORA={markEvery:3,markDuration:6,passiveRange:5,passiveCap:2,maxUnlock:5,ultimateRange:8,egoDuration:12,egoPower:.12,egoReload:.15,egoArmor:.9,basicDamage:220,basicRange:1.33,basicRadius:1.15,egoDamage:110,egoHits:2,egoHitDelay:.10,egoRadius:2.7,qRange:7,egoQRange:5.6,qWidth:2.2,qDamage:210,qShield:250,egoQDamage:120,egoQCharges:2,egoQCooldown:6,egoQSpeed:RULES.dashSpeed*3,egoHitWidth:.8,trailDamage:45,trailWidth:.8*1.3,trailLengthScale:1.1,trailEvery:.3,trailDuration:1.2};
 export const ego=(g,e)=>e.key==='sora'&&g.buff(e,'soraEgo');
 export const ready=(g,e)=>e.key==='sora'&&!ego(g,e)&&(e.state.unlock||0)>=SORA.maxUnlock;
 export function init(g,e){if(e.key==='sora'){e.state.unlock=0;e.state.orders={};e.state.orderAt=g.time+SORA.markEvery;}}
@@ -87,13 +86,27 @@ export function cast(g,e,slot,p,d){
   const previous=e.invulnerableUntil||0;
   if(dash(g,e,d,length,SORA.egoQDamage,()=>{},{speed:SORA.egoQSpeed,maxSpeed:SORA.egoQSpeed,hitWidth:SORA.egoHitWidth,onComplete:()=>{restoreGuard(e);trail(g,e,origin);}})&&e.motion){e.state.soraGuard={previous,motion:e.motion};e.invulnerableUntil=Infinity;}
  }else{
-  // Airborne traversal crosses terrain and stops at its first reachable enemy.
-  const stopped=new Set();
-  g.startMotion(e,d,length,{kind:'leap',ignoreWalls:true,arcHeight:3,minDuration:length/8,phaseEnemies:true,onComplete:()=>shockwave(g,e,SORA.qWidth,true,e),onStep:(from,to)=>{
-   const target=g.units.filter(t=>g.hostile(e,t)&&segmentDistance(t,from,to)<=SORA.qWidth+t.radius&&g.clearLine(e,t)).sort((a,b)=>distance(from,a)-distance(from,b))[0];
-   if(!target||stopped.size)return;stopped.add(target.id);const refill=marked(g,e,target),fallback=e.motion?.lastClear;delete e.motion;settleBody(g,e,fallback);
+  // Plan the first landing before takeoff, then check the impact at touchdown.
+  const end={x:e.x+d.x*length,y:e.y+d.y*length};
+  let first;
+  for(const t of g.units){
+   if(!g.hostile(e,t)||segmentDistance(t,e,end)>SORA.qWidth+t.radius)continue;
+   const along=(t.x-e.x)*d.x+(t.y-e.y)*d.y;
+   const side=(t.x-e.x)*d.y-(t.y-e.y)*d.x;
+   const clearance=Math.sqrt(Math.max(0,(e.radius+t.radius+.01)**2-side*side));
+   const stop=Math.max(0,along-clearance);
+   if(stop>length&&first)continue;
+   const at=Math.min(stop,length);
+   if(g.clearLine({x:e.x+d.x*at,y:e.y+d.y*at},t)){length=at;first=t;}
+  }
+  const duration=Math.max(.45,length/8);
+  g.startMotion(e,d,length,{kind:'leap',actionTag:'soraQ',speed:length/duration,ignoreWalls:true,arcHeight:4.8,minDuration:duration,phaseEnemies:true,onComplete:()=>{
+   shockwave(g,e,SORA.qWidth,true,e);
+   const inRange=t=>g.hostile(e,t)&&distance(e,t)<=SORA.qWidth+t.radius&&g.clearLine(e,t);
+   const target=first&&inRange(first)?first:g.units.filter(inRange).sort((a,b)=>distance(e,a)-distance(e,b))[0];
+   if(!target)return;
+   const refill=marked(g,e,target);
    quietStrike(g,e,target,SORA.qDamage,2);g.status(target,'stun',1,1,e);g.addShield(e,SORA.qShield,`sora-dash-${e.id}`,2);if(refill)e.ammo=Math.min(g.ammoCap(e),e.ammo+1);
-   shockwave(g,target,SORA.qWidth,true,e);
   }});
  }
  return true;

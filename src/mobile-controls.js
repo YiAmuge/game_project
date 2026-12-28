@@ -50,6 +50,9 @@ export class MobileControls{
   if(!this.enabled||e.pointerType!=='touch')return;e.preventDefault();e.stopImmediatePropagation();if(!this.api.allowed())return;
   if(slot==='basic'&&[...this.gestures.values()].some(s=>s.slot==='basic'))return;
   button.setPointerCapture(e.pointerId);if(slot==='move'){this.beginMove(e);return;}const g=this.api.game(),p=g.player,box=button.getBoundingClientRect(),gesture={slot,category,id:e.pointerId,at:performance.now(),cx:box.x+box.width/2,cy:box.y+box.height/2,x:e.clientX,y:e.clientY,startX:e.clientX,startY:e.clientY,manual:false,started:false,owner:p.id,game:g};this.gestures.set(e.pointerId,gesture);this.api.takeAim();
+  if(p.key==='nosferatu'&&slot==='a'){
+   gesture.blood=true;gesture.started=this.api.skill('a',{hold:true,point:g.input.aim});return;
+  }
   if(p.key==='moses'&&slot==='q'||p.key==='denis'&&slot==='a'){if(p.key==='denis'&&!Denis.validate(g,p,'a',g.input.aim,{direction:'up'}))return;gesture.moses=true;if(p.key==='moses')Moses.selectInput(g,p,true);showBreathWheel(p,gesture.cx,gesture.cy);return;}
   if(p.key==='moses'&&slot==='basic'&&!Infiltration.absent(p)){gesture.mosesBasic=true;gesture.enhanced=Moses.pending(p).length>0;this.aimMoses(gesture);return;}
   if(p.key==='kromer'&&p.state.kromerGrab&&['basic','r'].includes(slot)){gesture.kromerSteering=true;return;}
@@ -60,6 +63,7 @@ export class MobileControls{
  },true);}
  move(e){const s=this.gestures.get(e.pointerId);if(!s)return;e.preventDefault();if(s.slot==='map'){if(Math.hypot(e.clientX-s.x,e.clientY-s.y)>12)s.cancel=true;return;}s.x=e.clientX;s.y=e.clientY;
   if(s.slot==='move'){const dx=s.x-s.cx,dy=s.y-s.cy,n=Math.hypot(dx,dy),scale=Math.min(1,n/44);this.axes={x:n>7?dx/(n||1)*scale:0,y:n>7?dy/(n||1)*scale:0};if(n>7)this.api.game().player.mobileMoveDirection={x:dx/n,y:dy/n};$('mobile-stick').style.setProperty('--stick-x',Math.max(-44,Math.min(44,dx))+'px');$('mobile-stick').style.setProperty('--stick-y',Math.max(-44,Math.min(44,dy))+'px');return;}
+  if(s.blood)return;
   if(s.moses){s.choice=dragChoice(this.api.game().player.key,s.x-s.startX,s.y-s.startY);if(this.api.game().player.key==='moses')Moses.selectInput(this.api.game(),this.api.game().player,true,s.choice);updateBreathWheel(this.api.game().player,s.choice);return;}
   if(s.mosesBasic){this.aimMoses(s);return;}
   if(s.queenTargeting)return;
@@ -82,6 +86,13 @@ export class MobileControls{
  }
  end(e,canceled=false){const ui=this.uiTouches.get(e.pointerId);this.uiTouches.delete(e.pointerId);const s=this.gestures.get(e.pointerId);if(!s){if(ui&&!canceled&&!ui.button.disabled&&Math.hypot(e.clientX-ui.x,e.clientY-ui.y)<=12){e.preventDefault();this.uiClick={button:ui.button,x:e.clientX,y:e.clientY,until:performance.now()+500};ui.button.click();}return;}e.preventDefault();e.stopImmediatePropagation();this.gestures.delete(e.pointerId);const g=this.api.game(),p=g.player;
   if(s.slot==='map'){if(!canceled&&!s.cancel){this.api.score(!this.api.scoreOpen());this.fitMap();this.updateSkillHelp();}return;}if(s.slot==='move'){this.axes={x:0,y:0};$('mobile-stick').style.setProperty('--stick-x','0px');$('mobile-stick').style.setProperty('--stick-y','0px');this.layout.applyPart('stick');return;}
+  if(s.blood){
+   if(s.started&&s.game===g&&s.owner===p.id){
+    if(canceled||!this.api.allowed())this.api.cancelCharge(p);
+    else this.api.releaseAuxiliary(g,p);
+   }
+   return;
+  }
   if(s.moses){if(!canceled&&this.api.allowed()&&s.game===g&&s.owner===p.id){const direction=dragChoice(this.api.game().player.key,e.clientX-s.startX,e.clientY-s.startY);if(direction)this.api.skill(s.slot,{direction,point:g.input.aim,confirm:true});}Moses.selectInput(g,p,false);hideBreathWheel();this.finishAim(g);return;}
   if(s.mosesBasic){g.input.fire=false;if(!canceled&&!s.cancel&&this.api.allowed()&&s.game===g&&s.owner===p.id){s.x=e.clientX;s.y=e.clientY;s.manual=s.manual||Math.hypot(s.x-s.startX,s.y-s.startY)>12;const point=s.manual?this.manualPoint(s):this.autoAim(s).point;g.input.aim=point;if(s.manual)rememberManualAim(p,'basic',point);if(s.enhanced||Moses.pending(p).length)this.api.releaseBasic(g,p,point);else if(!s.streaming)g.attack(p,point);}this.finishAim(g);return;}
   if(s.queenTargeting){if(!canceled&&this.api.allowed()&&s.game===g&&s.owner===p.id&&performance.now()-s.at<280&&Math.hypot(e.clientX-s.startX,e.clientY-s.startY)<14){const t=weakestTarget(g,p);if(t){g.input.aim={x:t.x,y:t.y};g.attack(p,g.input.aim,{queenAim:true});}}this.finishAim(g);return;}
@@ -117,7 +128,7 @@ export class MobileControls{
   if(g.input.fire&&!s.streaming){s.streaming=true;g.attack(p,s.point);}this.api.takeAim();
  }
  steerGrab(s){const g=this.api.game();if(!g.player.state.kromerGrab||!this.api.allowed())return;if(Math.hypot(s.x-s.cx,s.y-s.cy)<6)return;s.manual=true;g.input.aim=this.manualPoint(s);g.input.fire=false;g.mobileAim={slot:s.slot,point:g.input.aim};this.api.takeAim();}
- tick(){this.refreshMode();if(!this.enabled||this.blocking)return;for(const s of this.gestures.values())if(!['map','move'].includes(s.slot)&&!s.precision&&!s.queenTargeting){if(s.mosesBasic){this.aimMoses(s);continue;}if(s.kromerSteering){this.steerGrab(s);continue;}const mode=this.updateGesture(s);if(this.chargeGesture(s,this.api.game().player)){this.aim(s);continue;}if(mode==='tap')continue;if(s.slot==='basic'&&AUTO_HOLD.has(this.api.game().player.key)&&!s.manual){this.holdAttack(s);continue;}this.aim(s);}}
+ tick(){this.refreshMode();if(!this.enabled||this.blocking)return;for(const s of this.gestures.values())if(!['map','move'].includes(s.slot)&&!s.precision&&!s.queenTargeting&&!s.blood){if(s.mosesBasic){this.aimMoses(s);continue;}if(s.kromerSteering){this.steerGrab(s);continue;}const mode=this.updateGesture(s);if(this.chargeGesture(s,this.api.game().player)){this.aim(s);continue;}if(mode==='tap')continue;if(s.slot==='basic'&&AUTO_HOLD.has(this.api.game().player.key)&&!s.manual){this.holdAttack(s);continue;}this.aim(s);}}
  fitMap(){this.score.fit();}
  updateSkillHelp(){const g=this.api.game(),stamp=[g.player.key,g.player.buffet,Boolean(g.player.state.gasharpoon),g.player.state.mutations>=7,g.player.goldenBough,g.buff(g.player,'soraEgo'),distorted(g,g.player),this.skillTab,this.descriptionMode].join(':');if(this.helpStamp===stamp)return;this.helpStamp=stamp;const help=mobileSkillHelp(g,g.player,this.skillTab,this.descriptionMode),root=$('mobile-score-skills');root.querySelector('strong').textContent=help.title;root.querySelector('p').textContent=help.text;for(const b of root.querySelectorAll('button')){const active=b.dataset.mode?b.dataset.mode===this.descriptionMode:Number(b.dataset.slot)===this.skillTab;b.classList.toggle('selected',active);b.setAttribute('aria-pressed',String(active));}}
  hud(){if(!this.enabled)return;const g=this.api.game(),p=g.player;this.shop?.update(p);for(const id of['basic-btn','q-btn','a-btn','r-btn'])$(id).setAttribute('aria-label',$(id).querySelector('span').textContent);const kinds=new Set(mobileAttackTargets(g,p).map(attackCategory)),visibleKinds=Object.keys(ATTACK_CATEGORIES).filter(kind=>kinds.has(kind)),positions=targetButtonPositions($('basic-btn').getBoundingClientRect(),visibleKinds);for(const b of document.querySelectorAll('.mobile-target-btn')){b.classList.toggle('hidden',!p.alive||Infiltration.absent(p)||!this.api.allowed()||!kinds.has(b.dataset.targetKind));const pos=positions.find(v=>v.kind===b.dataset.targetKind);if(pos){b.style.left=pos.x-18+'px';b.style.top=pos.y-18+'px';}}for(const slot of['q','r']){const b=$(slot+'-btn'),charges=skillCharges(g,p,slot),recast=p.alive&&!Infiltration.absent(p)&&Boolean(canRecast(g,p,slot));b.querySelector('.mobile-charges').textContent=charges?String(charges.current):'';b.dataset.skill=slot;b.classList.toggle('mobile-recast',recast);if(recast)b.setAttribute('aria-label',b.getAttribute('aria-label')+' · 재시전 가능');}

@@ -31,9 +31,9 @@ test('range augment adds 1.3 to the normal impact offset and transformed circula
  ego(g,p);p.attackCd=0;p.ammo=2;const front=target(g,42),back=target(g,38);g.attack(p,front);assert.ok(front.hp<10000&&back.hp<10000);close(g.attackRange(p),4);assert.equal(g.effects.at(-1).type,'soraClaw');
 });
 test('normal tactical keeps first-target-only damage and produces matching shockwave and temporary cracks',()=>{
- const {g,p}=quiet(),first=target(g,42),next=target(g,44);Sora.mark(g,p,first,'ultimate');p.ammo=0;g.cast(p,'q',{x:47,y:7});run(g,.3);
+ const {g,p}=quiet(),first=target(g,42),next=target(g,44);Sora.mark(g,p,first,'ultimate');p.ammo=0;g.cast(p,'q',{x:47,y:7});run(g,.46);
  assert.ok(first.hp<10000);close(next.hp,10000);close(p.ammo,2);close(p.state.unlock,1);close(g.shield(p),250);
- const wave=g.effects.find(f=>f.type==='soraShockwave'),cracks=g.effects.find(f=>f.type==='soraCracks');assert.ok(wave&&cracks);close(wave.r,1.1424);close(cracks.r,wave.r);close(wave.x,first.x);close(cracks.maxLife,1.4);run(g,1.5);assert.equal(g.effects.some(f=>f.type==='soraCracks'),false);
+ const wave=g.effects.find(f=>f.type==='soraShockwave'),cracks=g.effects.find(f=>f.type==='soraCracks');assert.ok(wave&&cracks);close(wave.r,2.2);close(cracks.r,wave.r);close(wave.x,p.x);close(cracks.maxLife,1.4);run(g,1.5);assert.equal(g.effects.some(f=>f.type==='soraCracks'),false);
 });
 test('only transformed tactical quick-casts at triple dash speed and releases immunity on arrival',()=>{
  const normal=quiet();assert.equal(skillTargeting(normal.g,normal.p,'q').confirm,true);normal.g.cast(normal.p,'q',{x:46.5,y:7});close(normal.p.motion.speed,RULES.dashSpeed);

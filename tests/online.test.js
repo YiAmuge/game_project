@@ -74,3 +74,17 @@ test('an unsupported bot does not oscillate at the edge of tower range over repe
  const g=new Game('meursault','top',{seed:74}),e=g.player;g.units=[e];g.map={walls:[]};g.bounds={x:0,y:0,w:120,h:80};g.map.bounds=g.bounds;Object.assign(e,{x:27,y:20,player:false,laneEntered:true});const t=g.entity({kind:'tower',team:1,lane:0,x:40,y:20,maxHp:5000,range:8.5,radius:.9});let prior=e.x,reversals=0,sign=0;
  for(let i=0;i<600;i++){g.time+=1/30;g.aiChampion(e,1/30);const d=Math.sign(e.x-prior);if(d&&sign&&d!==sign)reversals++;if(d)sign=d;prior=e.x;}assert.equal(reversals,0);assert.ok(distance(e,t)>t.range+e.radius+.6);
 });
+
+test('Nosferatu charges on the host clock and can release or cancel a remote hold',()=>{
+ const m=match();m.slots[1].champion='nosferatu';
+ const g=makeOnlineGame(m,'host'),e=g.champions(1)[0],hp=e.hp;
+ const press={action:'cast',slot:'a',options:{hold:true}};
+ assert.ok(executeCommand(g,e,press));g.time+=.75;
+ assert.ok(executeCommand(g,e,{action:'cancelCharge'}));assert.equal(e.hp,hp);
+ assert.ok(executeCommand(g,e,press));g.time+=1;
+ assert.ok(executeCommand(g,e,{action:'releaseAuxiliary'}));
+ assert.equal(e.state.bloodFeast,105);
+ assert.ok(Math.abs(g.shield(e)-e.maxHp*.0525)<1e-7);
+ assert.equal(executeCommand(g,e,{action:'releaseAuxiliary'}),false);
+ assert.equal(g.player.memberId,'host');
+});

@@ -1,7 +1,7 @@
 import * as Buffet from './buffet.js';
 import {SOLEIL_TEXT,BOUGH_EXPANSION_TEXT,BOUGH_SKILL_SLOTS} from './bough-expansion-data.js';
 import {MAXIM} from './maxim-data.js';
-import {NEUTRALIZE,CHANGED_ULTIMATES,ultimateNotes,cooldown as boughCooldown} from './golden-bough.js';
+import {WINGS,NEUTRALIZE,CHANGED_ULTIMATES,ultimateNotes,cooldown as boughCooldown} from './golden-bough.js';
 import * as AhabEgo from './ahab-ego.js';
 import {GASHARPOON_NAME,GASHARPOON_TEXT,GASHARPOON_SKILLS as GAS} from './ahab-ego-data.js';
 import*as Moses from'./moses.js';
@@ -21,7 +21,7 @@ import {SKILL_SUMMARIES} from './skill-summaries.js';
 import {SKILL_DETAILS} from './skill-details.js';
 
 const fields=[['passive','passiveText'],['basic','basicText'],['tactical','qText'],['ultimate','rText'],['auxiliary','aText']];
-const directText={yi:"0123",faust:"2",don:"013",ryoshu:"2",meursault:"02",honglu:"2",heathcliff:"2",ishmael:"12",rodya:"2",sinclair:"01",outis:"2",gregor:"03",gubo:"02",nelly:"3",ahab:"2",queequeg:"12",starbuck:"12",dongbaek:"02",ppui:"02",alisa:"2",marton:"012",maxim:"01",nikolai:"012",moses:"2",gahwan:"0123",hohenheim:"0",rudolph:"2",yan:"02",jamila:"1",denis:"023",nosferatu:"02",buffet:'2',yanDistorted:'0'};
+const directText={sora:"2",yi:"0123",faust:"2",don:"013",ryoshu:"2",meursault:"02",honglu:"2",heathcliff:"2",ishmael:"12",rodya:"2",sinclair:"01",outis:"2",gregor:"03",gubo:"02",nelly:"3",ahab:"2",queequeg:"12",starbuck:"12",dongbaek:"02",ppui:"02",alisa:"2",marton:"012",maxim:"01",nikolai:"012",moses:"2",gahwan:"0123",hohenheim:"0",rudolph:"2",yan:"02",jamila:"1",denis:"023",nosferatu:"02",buffet:'2',yanDistorted:'0'};
 const cache=new Map();
 export const number=n=>String(Number(Number(n).toFixed(4)));
 const row=(label,text)=>({label,text});
@@ -103,7 +103,7 @@ function skillRanges(key,index,g,e,transformed,variant){
  if(index===2&&key==='kim')return[row('돌진','거리 2.8 · 경로의 첫 적 챔피언'),row('해제 밀치기','거리 2.5')];
  if(index===2&&key==='outis')return[row('돌진','거리 3'),row('베기','자신 중심 반경 2.5')];
  if(index===2&&key==='hohenheim')return[row('돌진','거리 3.5 · 경로의 첫 적'),row('후퇴','거리 2')];
- if(index===2&&key==='sora')return transformed?[row('돌진','거리 '+SORA.egoQRange+' · 공격 반폭 '+SORA.egoHitWidth),row('후속 장판','실제 이동 길이의 1.1배 · 반폭 '+SORA.trailWidth)]:[row('도약','사거리 '+SORA.qRange+' · 충돌 반폭 '+number(SORA.qWidth))];
+ if(index===2&&key==='sora')return transformed?[row('돌진','거리 '+SORA.egoQRange+' · 공격 반폭 '+SORA.egoHitWidth),row('후속 장판','실제 이동 길이의 1.1배 · 반폭 '+SORA.trailWidth)]:[row('도약','사거리 '+SORA.qRange+' · 공격 반경 '+number(SORA.qWidth))];
  if(index===2&&key==='yan'&&!transformed)return[row('충격파','전방 반원 · 사거리 5'),row('아군 보호','자신 중심 반경 6.5')];
  if(index===2&&key==='yan'&&transformed)return[row('지점 지정','사거리 '+YAN.distortedQRange+' · 전체 반경 '+YAN.distortedQRadius),row('중심 추가 피해·기절','지정 지점 중심 반경 '+YAN.distortedQInner)];
  if(index===3&&key==='outis')return[row('돌진','거리 4.5 · 경로의 첫 적'),row('산탄','사거리 6.5 · 부채꼴 165°'),row('후퇴','거리 2.5')];
@@ -191,6 +191,7 @@ export function skillTextHTML(text){
 
 
 export function goldenUltimateReference(key){
+ if(key==='yi')return{title:CHANGED_ULTIMATES.yi,cooldown:'충전당 10초 · 최대 2회 비축',ranges:[row('순간이동','사거리 6'),row('도착 지점','반경 5.5')],summary:'기억의 조각 효과가 두 배가 된다. 탄창을 채우고 순간이동해 주위 적을 공격하며 날개를 얻는다.',details:WINGS,sections:null,summarySections:null};
  if(key==='denis')return{title:'충격탄',cooldown:'충전당 35초 · 최대 2회 비축',ranges:[row('관통 충격탄','사거리 10 · 직선 폭 0.672')],summary:'충격탄을 비축할 수 있고 더 자주 쏠 수 있다.',details:CHAMPIONS.denis.rText.replace('재사용 대기시간은 50초다.','충전당 재사용 대기시간은 35초이며 최대 2회 비축한다.'),sections:null,summarySections:null};
  if(key==='ahab')return {title:GASHARPOON_NAME,cooldown:'쿨타임 45초 · 최대 12초 변신',ranges:[row('변신','자신')],summary:'가스하푼을 개화해 전용 기술을 쓴다. 기술을 모두 쓰면 변신이 끝난다.',details:GASHARPOON_TEXT,sections:null,summarySections:null};
  if(!CHANGED_ULTIMATES[key])return null;
@@ -210,13 +211,13 @@ const goldenSummary={
  ezra:'기본 장전 시간이 짧아지고 전술기를 비축할 수 있다.',
  jamila:'전투원을 더 많이 부른다.',dongbaek:'추가 꽃잎이 차례로 돌아오고 소진 후 더 빨리 공격할 수 있다.',
  sora:'여러 번 개화하면 변신이 영구히 유지된다. 능력치 변화가 줄고 전술기 대기시간이 늘어난다.',
- myo:'전술기가 전용 탄창을 사용한다.',queen:'전술기를 쓰면 즉시 공격한다.',
+ myo:'보조기와 궁극기를 더 자주 쓸 수 있다.',nikolai:'표적 없이도 근접 검기와 원거리 검기를 자유롭게 전환한다.',queen:'전술기를 쓰면 즉시 공격한다.',
  nosferatu:'원거리 칼날과 박쥐 소환, 순간이동의 사거리가 늘어난다.',
  kim:'이동하며 더 오래 집중한다. 반격에 성공하면 일부 피해가 고정 피해로 바뀌고 대기시간이 줄어든다.',
  maxim:'돌진 중과 직후에 받는 피해가 줄고 상태이상에 면역이 된다. 돌진을 더 자주 쓸 수 있다.'
 };
 export function goldenSkillReference(key,index){
- if(key==='yi'&&index===4)return{title:'정보중화',cooldown:'쿨타임 10초',ranges:[row('적용 대상','자신')],summary:'기억의 조각을 모두 써서 보호막과 이동속도를 얻는다.',details:NEUTRALIZE};
+ if(key==='yi'&&index===4)return{title:'기억중화',cooldown:'쿨타임 10초',ranges:[row('적용 대상','자신')],summary:'기억의 조각을 모두 써서 체력을 회복하고 이동속도를 높인다.',details:NEUTRALIZE};
  if(key==='meursault'&&index===1)return{title:'SOLEIL',cooldown:'탄창 1개 · 장전 1초 · 공격 간격 1초',ranges:[row('기본','사거리 3 · 폭 3'),row('Garde','사거리 6 · 폭 3 · 1.5초 충전')],summary:'주먹을 휘둘러 앞을 공격한다. 충전하면 사거리가 늘고 보호막을 얻는다.',details:SOLEIL_TEXT,sections:null,summarySections:null};
  if(key==='yan'&&index===3)return{title:'황금 가지 — 뒤틀림',cooldown:'뒤틀림 23초',ranges:[row('손 조작','각 손 조작 거리 10 · 공격 반경 3.5')],summary:'뒤틀림이 더 오래 유지된다. 보조기로 추가 손을 조작한다.',details:BOUGH_EXPANSION_TEXT.yan,sections:null,summarySections:null};
  if(BOUGH_SKILL_SLOTS[key]?.includes(index)){const c=CHAMPIONS[key],slot=index===4?'a':index===2?'q':'r',base=index===1?(key==='ezra'?'기본 장전 시간 −0.5초':'기본공격 강화'):('기본 재사용 '+boughCooldown({key,goldenBough:true},slot,c[slot])+'초');return{title:c[fields[index][0]],cooldown:base,ranges:[],summary:goldenSummary[key],details:BOUGH_EXPANSION_TEXT[key],sections:null,summarySections:null};}

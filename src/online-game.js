@@ -8,6 +8,7 @@ import{SnapshotWriter,applySnapshot,sendPacket}from'./online-state.js';
 import*as Yan from'./yan.js';
 import*as Hohenheim from'./hohenheim.js';
 import*as Don from'./don.js';
+import {releaseBlood} from './auxiliary.js';
 import{releaseHeath,cancelHeath}from'./skills.js';
 import*as Pings from'./pings.js';
 import{draft}from'./bot-ai.js';
@@ -25,10 +26,10 @@ export function makeOnlineGame(match,memberId){
  initRivalries(g);g.player=g.units.find(e=>e.memberId===memberId);g.input=idleInput(g.player);g.controllers.get(g.player.id).input=g.input;
  return g;
 }
-export function cancelCharge(g,e){Soleil.cancel(e);Moses.choose(g,e,false);Yan.cancelCharge(e);Hohenheim.cancelCharge(e);Moses.cancelCharge(e);cancelHeath(e);Don.cancel(g,e);Maxim.stop(g,e);}
+export function cancelCharge(g,e){delete e.state.bloodCharge;Soleil.cancel(e);Moses.choose(g,e,false);Yan.cancelCharge(e);Hohenheim.cancelCharge(e);Moses.cancelCharge(e);cancelHeath(e);Don.cancel(g,e);Maxim.stop(g,e);}
 export function releaseBasic(g,e,p){return Soleil.active(e)?Soleil.release(g,e,p):e.key==='moses'?Moses.release(g,e,p):e.key==='hohenheim'?Hohenheim.release(g,e,p):Yan.release(g,e,p);}
 export function releaseTactical(g,e,p){return e.key==='maxim'?Maxim.release(g,e):e.key==='don'?Don.release(g,e,p):releaseHeath(g,e,p);}
-const options=value=>({...(Number.isSafeInteger(value?.targetId)&&value.targetId>0?{targetId:value.targetId}:{}),...(typeof value?.direction==='string'&&['left','right','up','down'].includes(value.direction)?{direction:value.direction}:{}),...(value?.manual===true?{manual:true}:{}),...(value?.queenAim===true?{queenAim:true}:{}),...(value?.targetKind&&['champion','minion','building','creep'].includes(value.targetKind)?{targetKind:value.targetKind}:{})});
+const options=value=>({...(value?.hold===true?{hold:true}:{}),...(Number.isSafeInteger(value?.targetId)&&value.targetId>0?{targetId:value.targetId}:{}),...(typeof value?.direction==='string'&&['left','right','up','down'].includes(value.direction)?{direction:value.direction}:{}),...(value?.manual===true?{manual:true}:{}),...(value?.queenAim===true?{queenAim:true}:{}),...(value?.targetKind&&['champion','minion','building','creep'].includes(value.targetKind)?{targetKind:value.targetKind}:{})});
 export function executeCommand(g,e,p){
  if(!e||!p||!g.controllers?.get(e.id)?.connected||g.winner!==null||g.presentation?.type==='intro')return false;
  if(p.point&&!validPoint(p.point))return false;
@@ -38,6 +39,7 @@ export function executeCommand(g,e,p){
    case'mosesChoose':return Moses.choose(g,e,p.active===true,p.direction);
    case'attack':return g.attack(e,point,options(p.options));
    case'cast':return ['a','q','r'].includes(p.slot)&&g.cast(e,p.slot,point,options(p.options));
+   case'releaseAuxiliary':return releaseBlood(g,e);
    case'releaseBasic':return releaseBasic(g,e,point);
    case'releaseTactical':return releaseTactical(g,e,point);
    case'cancelCharge':cancelCharge(g,e);return true;

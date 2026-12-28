@@ -11,7 +11,7 @@ import*as Ezra from'./ezra.js';
 import { FRAMES,loadAtlas,visualForm } from './art.js';
 import { leapLift,levitationLift,feetOffset } from './projection-25d.js';
 import { drawGripHands,gripSourcePoint,gripLayout } from './weapon-grips.js';
-import{drawEzraDrillEffect,drawSandwich,sandwichBob}from'./ezra-weapon-vfx.js';
+import{drawEzraDrillEffect,drawSandwich}from'./ezra-weapon-vfx.js';
 import { carried } from './attachments.js';
 import { rudolphWeaponProgress,RUDOLPH_WEAPON } from './rudolph-weapon.js';
 import{basicStance,bodyFacing,restingStance,combatPoseActive}from'./champion-pose.js';
@@ -62,7 +62,7 @@ export const ISHMAEL_SHIELD_LENGTH=.38;
 export const EMISSION_ANCHORS={denis:[.77,.31],gubo:[.99,.32],rudolph:[.94,.48],myo:[.995,.50],jamila:[.99,.23]};
 // Anatomical hands in crown-to-sole world units, independent of hair/ornaments.
 export const HAND_ANCHORS={denis:[-.30,-.82],nikolai:[-.29,-.88],maxim:[-.32,-.88],mei:[-.43,-.94],moses:[-.30,-.75],ezra:[-.30,-.72],queen:[-.35,-.88],nosferatu:[-.35,-.7],kromer:[-.30,-.78],jamila:[-.29,-.57],yan:[-.29,-.78],sora:[-.3,-.78],kim:[-.34,-.75],ppui:[-.29,-.8],starbuck:[-.32,-.8],yi:[-.28,-.8],faust:[-.29,-.8],ryoshu:[-.29,-.8],don:[-.29,-.8],meursault:[-.33,-.8],honglu:[-.3,-.8],heathcliff:[-.33,-.8],ishmael:[-.31,-.8],rodya:[-.32,-.8],sinclair:[-.28,-.8],outis:[-.29,-.8],gregor:[-.31,-.8],dongbaek:[-.34,-.8],dongrang:[-.36,-.8],ahab:[-.43,-.8],queequeg:[-.4,-.8],nelly:[-.3,-.8],gubo:[-.33,-.8],gahwan:[-.3,-.8],hohenheim:[-.32,-.8],alisa:[-.3,-.8],marton:[-.34,-.8],myo:[-.3,-.8],rudolph:[-.32,-.8]};
-export function spriteOrigin(g,e,extraLift=0){return {x:e.x,y:e.y+.3+Math.sin(g.time*3+e.id)*.025+(e.key==='ezra'?sandwichBob(g,e):0)-leapLift(e)-extraLift};}
+export function spriteOrigin(g,e,extraLift=0){return {x:e.x,y:e.y+.3+Math.sin(g.time*3+e.id)*.025-leapLift(e)-extraLift};}
 export function equipmentPose(g,e,extraLift=levitationLift(g,e)){
  const origin=spriteOrigin(g,e,extraLift),f=FRAMES[visualForm(g,e)],aim=e.facing??(e.team?Math.PI:0),stance=basicStance(g,e)||(!combatPoseActive(g,e)&&Math.abs(Math.sin(aim))<1e-6?restingStance(g,e,aim):null),facing=stance?.weaponFacing??aim,flip=(Math.cos(bodyFacing(g,e))<0)!==Boolean(f?.mirror)?-1:1,[baseX,y]=HAND_ANCHORS[e.key]||[-.3,-.8],x=baseX*(e.key==='sora'&&g.buff(e,'soraEgo')?1.1:1);
  const duration=e.key==='ryoshu'?.25:.3,age=g.time-(e.attackAt??-99),attacking=age>=0&&age<duration,style=g.attackStyle(e),slash=['slash','sweep'].includes(style),swing=age/duration,side=(e.attackSerial||0)%2?1:-1;
@@ -177,6 +177,46 @@ export function dongbaekUltSwing(g,e){
  const progress=age/.38;return {angle:cast.angle+(swingProgress(progress)-.5)*2.5*weaponOrientation(cast.angle).flip,progress};
 }
 export function donChargePull(g,e){return e.state.donCharge?-.45*Math.max(0,Math.min(1,(g.time-e.state.donCharge.at)/1.5*(1+g.buffValue(e,'donLifesteal',.5)))):0;}
+// Reverse the grip while drawing back, accelerate through the arc, then recover.
+function paintWeapon(c,origin,swing,t){
+ const pi=Math.PI,sin=Math.sin,cos=Math.cos;
+ const sat=u=>Math.min(1,Math.max(0,u)),sm=u=>sat(u)**2*(3-2*sat(u)),mix=(a,b,u)=>a+(b-a)*u;
+ function pose(t){
+  const prep=sm(t/.35),grasp=sm(t/.27),k=sat((t-.35)/.137),arc=sm(k),a=arc*pi;
+  const back=sm((t-.65)/.4);
+  let x=-.29-.32*prep+.995*arc+.21*sin(a),y=-.8-.13*prep-.095*arc+.20*sin(a);
+  let angle=180+23*prep-230*arc+10*sm((t-.487)/.14),pivot=.5-.35*grasp;
+  if(back){x=mix(x,-.29,back);y=mix(y,-.8,back)+.20*sin(pi*back);angle=mix(angle,180,back);pivot=mix(pivot,.5,sm((t-.70)/.31));}
+  return {x,y,angle:angle*pi/180,pivot,L:2.1*(1+.2*sin(a)),yOff:grasp*(1-back)*.069};
+ }
+ function sword(t){
+  const p=pose(t),m=weaponGeometry('ryoshuSword',p.L);
+  c.save();c.translate(p.x,p.y);c.rotate(p.angle);
+  c.scale(1,-1);c.translate(0,p.yOff);drawWeapon(c,'ryoshuSword',p.L,{pivot:p.pivot});
+  c.translate(0,-p.yOff);drawGripHands(c,'ryoshu','ryoshuSword',m,p.pivot,'front',{centered:true});
+  c.restore();
+ }
+
+ const side=cos(swing.angle)<0?-1:1;
+ c.save();c.translate(origin.x,origin.y);c.scale(side,1);
+ c.translate(0,-.8);c.rotate(Math.atan2(sin(swing.angle),Math.abs(cos(swing.angle)))*sm(t/.35)*(1-sm((t-.65)/.4)));c.translate(0,.8);
+ if(t>.35&&t<.72){
+  const head=sat((t-.35)/.137),tail=sm((t-.414)/.27);
+  c.save();c.globalAlpha*=1-sm((t-.485)/.235);
+  c.shadowBlur=7;c.shadowColor='#ff321a';c.lineCap='round';
+  const points=Array.from({length:29},(_,i)=>pose(.35+mix(tail,head,i/28)*.137));
+  for(let j=0;j<7;j++){
+   c.beginPath();
+   points.forEach((p,i)=>{
+    const l=p.L*(.97-j*.055*sin(i*pi/28)-p.pivot);
+    c.lineTo(p.x+cos(p.angle)*l,p.y+sin(p.angle)*l);
+   });
+   c.strokeStyle=j?'#ff391b66':'#ffe3b8';c.lineWidth=j?.075:.035;c.stroke();
+  }
+  c.restore();
+ }
+ sword(t);c.restore();
+}
 export function ryoshuResting(g,e,p=equipmentPose(g,e)){
  const castAge=g.time-(e.visualCast?.at??-99);return e.key==='ryoshu'&&!p.attacking&&!(e.motion?.actionKind==='skill')&&!(castAge>=0&&castAge<.4);
 }
@@ -256,7 +296,7 @@ export function skillWeaponPose(g,e,p=equipmentPose(g,e),camera){
  if(e.key==='yan'&&!g.buff(e,'yanDistorted')&&e.state.yanSweep){const s=e.state.yanSweep,t=(g.time-s.at)/.3;if(t>=0&&t<1)return {angle:s.angle,mode:'thrust',progress:t,thrust:1.7*weaponStrikePulse(t),trail:true,part:'yan-thrust'};}
  if(e.state.yanBarrage){
   const {d,until}=e.state.yanBarrage;
-  return {angle:Math.atan2(d.y,d.x),mode:null,thrust:-.46*(1-until+g.time),trail:false};
+  return {angle:Math.atan2(d.y,d.x),mode:null,thrust:-.46*(1-(until-g.time)/1.5),trail:false};
  }
  if(cast?.slot==='a'&&age>=0){
   if(e.key==='heathcliff'&&age<.68&&motion?.actionTag!=='heathQ'&&!(e.state.landSlamAt>=cast.at)){
@@ -273,7 +313,6 @@ export function skillWeaponPose(g,e,p=equipmentPose(g,e),camera){
    const progress=age/.28,angle=cast.angle+progress*Math.PI*2;
    return {hand:{x:p.origin.x+Math.cos(angle)*.67,y:p.origin.y-.82+Math.sin(angle)*.67},angle,mode:'orbit',progress,trail:true,part:'harvest'};
   }
-  if(e.key==='ryoshu'&&age>=.35&&age<.65)return cut(cast.angle,(age-.35)/.3,'paint',Math.PI);
 
  }
  if(cast?.slot==='q'&&age>=0){
@@ -459,6 +498,10 @@ export function drawEquipment(r,e,g,{lift=0,camera=r.camera}={}){
  if(e.key==='kromer'){
   const pose=kromerWeaponPose(g,e,p,camera);if(!pose.hidden)held(entry[0],entry[1],pose.hand,pose.angle,pose.pivot,{mode:pose.mode,progress:pose.progress,thrust:pose.thrust,trail:false,centerGrip:pose.centerGrip});return true;
  }
+ const paint=e.state.paintSwing;
+ if(e.key==='ryoshu'&&paint&&g.time-paint.at<1.05&&entry[0]==='ryoshuSword'&&(!attacking||e.attackAt<paint.at)){
+  paintWeapon(c,p.origin,paint,g.time-paint.at);return true;
+ }
  const skill=skillWeaponPose(g,e,p,camera);
  if(skill){
   held(entry[0],entry[1],skill.hand??p.right,skill.angle,undefined,{mode:skill.mode,progress:skill.progress,thrust:skill.thrust||0,trail:skill.trail,part:skill.part});
@@ -484,7 +527,7 @@ export function drawEquipment(r,e,g,{lift=0,camera=r.camera}={}){
   const slam=heathSlamPose(g,e,p);held(entry[0],entry[1],slam.hand,slam.angle,undefined,{mode:'swing',progress:slam.progress,trail:true,part:'heath-slam'});
  }else if(e.key==='sora'&&!g.buff(e,'soraEgo')){
   // Keep the existing central cuff pivot and raised slam, following body Z.
-  const slam=attacking?Math.sin(Math.min(1,age/.18)*Math.PI)*1.25:0;
+  const slam=e.motion?.actionTag==='soraQ'?Math.sin(Math.PI*e.motion.elapsed/e.motion.minDuration)*1.38:attacking?Math.sin(Math.min(1,age/.18)*Math.PI)*1.25:0;
   c.save();c.translate(e.x,p.origin.y-.75-slam);orientWeapon(c,p.angle);c.translate(.18+(attacking?Math.sin(p.swing*Math.PI)*.22:0),0);const quiet=e.state.quietUntil>g.time;if(quiet){c.shadowColor='#328aff';c.shadowBlur=15;c.filter='brightness(1.35)';}drawWeapon(c,'soraFists',entry[1]*(quiet?1.1:1),{pivot:.5,disabled:Boolean(g.stat(e,'disarm')&&!e.status.disarm?.hideVisual)});c.restore();
  }else if(e.key==='sora'){
   const orbit=soraOrbitPose(e,p),pivot=orbit.active?.5:.12;held('soraClawLeft',SORA_CLAW_LENGTH,orbit.left.hand,orbit.left.angle,pivot,{mode:'orbit',progress:p.swing,trail:orbit.active,part:'claw-left'});
@@ -499,7 +542,7 @@ export function drawEquipment(r,e,g,{lift=0,camera=r.camera}={}){
   else held('myoDagger',1.45,p.right,p.angle,.12);
  }else if(e.key==='ishmael'){
   const bash=e.visualCast?.slot==='q'?(g.time-e.visualCast.at)/.36:1;
-  const thrust=bash>=0&&bash<1?1.45*weaponStrikePulse(bash):0;
+  const thrust=bash>=0&&bash<1?.29*weaponStrikePulse(bash):0;
   const facing=e.visualCast?.angle??p.facing;
   held('ishmaelShield',ISHMAEL_SHIELD_LENGTH*(g.buff(e,'ishmaelShield')?1.35:1),{x:p.left.x+Math.cos(facing)*thrust,y:p.left.y+.14+Math.sin(facing)*thrust},thrust?facing:0,.5,{mode:null,trail:false,part:'shield'});
   const d=e.state.ishmaelCast?.d,angle=e.state.ishmaelCast?.windupUntil>g.time?Math.atan2(d.y,d.x):p.angle;held('ishmaelMace',2.05,p.right,angle,.12);

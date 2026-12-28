@@ -21,15 +21,16 @@ test('six consumed directives cap ominous power and switch R even while normal R
  const {g,p}=quiet('yan');for(let i=0;i<7;i++){const t=target(g);Yan.mark(g,p,t);p.rCd=9;g.deal(p,t,1,{fixed:true});close(p.state.ominous,Math.min(i+1,6));assert.equal(Yan.ready(g,p),i>=5);}
  close(stackInfo(p,g).max,6);close(p.rCd,0);assert.ok(g.cast(p,'r',p));assert.ok(Yan.distorted(g,p));
 });
-test('Yan protects nearby allies for three seconds after the thrust',()=>{
- const {g,p}=quiet('yan'),t=target(g),ally=target(g,46,7,0),far=target(g,47,7,0);const base=g.deal(t,p,100);g.cast(p,'q',t);close(g.deal(t,p,100),base);
- run(g,1.01);close(g.deal(t,p,100),base*.8);assert.ok(g.buff(ally,'yanGuard'));assert.ok(!g.buff(far,'yanGuard'));
- g.status(ally,'root',1,2,t);close(ally.status.root.until-g.time,1);
- const hp=p.hp;g.deal(t,p,100,{fixed:true});close(hp-p.hp,100);
- run(g,3);close(g.deal(t,p,100),base);assert.ok(!g.buff(ally,'yanGuard'));
+test('Yan halves damage only during the charge and guards only himself',()=>{
+ const {g,p}=quiet('yan'),t=target(g),ally=target(g,46,7,0);
+ const base=g.deal(t,p,100);g.cast(p,'q',t);close(g.deal(t,p,100),base*.5);
+ g.status(p,'root',1,2,t);assert.equal(g.stat(p,'root'),0);
+ run(g,1.51);close(g.deal(t,p,100),base);assert.ok(!g.buff(ally,'yanGuard'));
+ g.status(ally,'root',1,2,t);close(ally.status.root.until-g.time,2);
 });
-test('Yan interruption cancels the shock and guard',()=>{
- const {g,p}=quiet('yan'),t=target(g);g.cast(p,'q',t);g.status(p,'stun',1,.4,t);run(g,1.1);assert.equal(Yan.barraging(g,p),false);assert.ok(!g.buff(p,'yanGuard'));close(t.hp,t.maxHp);
+test('Yan resists stun for the whole charge',()=>{
+ const {g,p}=quiet('yan'),t=target(g);g.cast(p,'q',t);g.status(p,'stun',1,.4,t);run(g,1.1);
+ assert.ok(Yan.barraging(g,p));close(t.hp,t.maxHp);run(g,.41);assert.ok(t.hp<t.maxHp);
 });
 for(const key of ['slow','stun','weak','armorDown','reloadWeak'])test(`role metadata grants no disruption bonus on ${key}`,()=>{
  const {g,p}=quiet('gahwan'),t=target(g);p.qCd=8;p.rCd=40;const reload=g.reloadInterval(p),haste=g.haste(p),hp=t.hp;

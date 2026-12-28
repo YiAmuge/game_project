@@ -16,7 +16,7 @@ function quiet(key){const g=new Game(key,'top',{seed:210});for(const f of ['aiCh
 function target(g,x=43,y=7,team=1,key='faust'){const t=g.makeChampion(key,team,9);Object.assign(t,{armor:0,x,y,maxHp:100000,hp:100000,level:10,lastAttackAt:100,lastDamageAt:100});return t;}
 const expected=(g,p,base)=>damageFormula(base,RUNTIME_CHAMPIONS[p.key].power,1)*g.powerScale(p);
 test('Yan must charge his next basic attack even immediately after a thrust',()=>{
- const {g,p}=quiet('yan'),t=target(g,44);g.cast(p,'q',t);run(g,1.01);const hp=t.hp;assert.ok(g.attack(p,t));assert.ok(p.state.yanCharge);close(hp,t.hp);Y.cancelCharge(p);
+ const {g,p}=quiet('yan'),t=target(g,44);g.cast(p,'q',t);run(g,1.51);const hp=t.hp;assert.ok(g.attack(p,t));assert.ok(p.state.yanCharge);close(hp,t.hp);Y.cancelCharge(p);
  const b=quiet('yan');b.g.cast(b.p,'q',b.p);run(b.g,2.85);b.g.attack(b.p,{x:44,y:7});assert.ok(b.p.state.yanCharge);
 });
 test('Yan distorted sword and Don R cast without coordinate confirmation',()=>{const {g,p}=quiet('yan');p.state.ominous=6;g.cast(p,'r',p);assert.equal(skillTargeting(g,p,'q').confirm,false);const d=quiet('don');assert.equal(skillTargeting(d.g,d.p,'r').confirm,false);assert.ok(d.g.cast(d.p,'r',{x:47,y:7}));run(d.g,.76);assert.ok(d.p.motion);});

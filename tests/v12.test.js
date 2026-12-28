@@ -23,7 +23,7 @@ test('Starbuck jungle damage +12% preserves +10% creep XP',()=>{
 test('Starbuck partial-ammo basics hit a 1.5-wide corridor for 200 base damage',()=>{
  const {g,p,t}=quiet();p.ammo=1;Object.assign(t,{x:43,y:7.7});const hp=t.hp;assert.ok(g.attack(p,{x:48,y:7}));assert.equal(p.motion,undefined);run(g,.5);close(hp-t.hp,200*.9);close(p.x,40);
 });
-test('Starbuck final manual recast adds twenty percent true damage and clears the chain',()=>{const{g,p,t}=quiet();for(let i=0;i<5;i++)assert.ok(g.cast(p,'q',t));assert.equal(g.stat(t,'root'),0);close(g.stat(t,'slow'),.3);assert.equal(p.state.starbuckChain,undefined);close(10000-t.hp,140*(1+1.06+1.12+1.18+1.24)*.9+140*1.24*.9*.2);});
+test('Starbuck final manual recast adds twenty percent true damage and clears the chain',()=>{const{g,p,t}=quiet();for(let i=0;i<5;i++){assert.ok(g.cast(p,'q',t));run(g,.3);}assert.equal(g.stat(t,'root'),0);close(g.stat(t,'slow'),.3);assert.equal(p.state.starbuckChain,undefined);close(10000-t.hp,140*(1+1.06+1.12+1.18+1.24)*.9+140*1.24*.9*.2);});
 
 function capture(key='faust'){
  const {g,p,t}=quiet();t.key=key;t.name=CHAMPIONS[key].name;t.range=CHAMPIONS[key].range;t.ammo=CHAMPIONS[key].ammo;t.hp=4000;

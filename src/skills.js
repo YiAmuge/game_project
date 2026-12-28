@@ -202,7 +202,7 @@ export function mentalWhip(g,e,t){
 export function cast(g,e,slot,p,d,options={}){
  if(slot==='q'&&Aux.newTactical(e))return Aux.tactical(g,e,p,d,options);
  if(slot==='a'){
-  if(!Aux.moved.has(e.key)||e.buffet)return Aux.cast(g,e,p,d);
+  if(!Aux.moved.has(e.key)||e.buffet)return Aux.cast(g,e,p,d,options);
   if(e.key==='meursault'){
    cleanse(g,e);g.addBuff(e,'resolve',4);e.ccImmuneUntil=Math.max(e.ccImmuneUntil||0,g.time+4);
    g.changeAmmo(e,1,{external:false});g.effects.push({type:'ring',x:e.x,y:e.y,r:2,color:'#a7d6e4',life:.5,maxLife:.5});return true;
@@ -253,8 +253,7 @@ export function cast(g,e,slot,p,d,options={}){
  case 'ishmael':
   if(slot==='q'){
    g.addShield(e,e.maxHp*.12,`wreck-${e.id}`,2.5);g.addBuff(e,'ishmaelShield',2.5);
-   g.emitSound?.('detonation',e,{slot:'a',phase:'shield-shock',family:'shield',element:'metal'});
-   area(g,e,e,4.5,200);g.effects.push({type:'ishmaelShock',source:e.id,x:e.x,y:e.y,r:4.5,theme:e.key,life:.6,maxLife:.6});
+   e.state.waveGuard=true;
   }
   else{
    Reworks.ishmael(g,e,d);
@@ -307,9 +306,6 @@ export function afterDamage(g,e,t,actual,proc=true,kind,absorbed=0){
  New.afterDamage(g,e,t,actual,proc,kind);
  if(actual+absorbed>0){
   for(const u of [e,t])if(u.key==='mei'&&u.state?.heatUntil>g.time)u.state.heatUntil=Math.min(u.state.heatLimit,u.state.heatUntil+.5);
-  if(proc&&e.key==='nelly'&&kind==='basic'&&e.state.bindUntil>g.time){
-   delete e.state.bindUntil;g.status(t,'root',1,1,e);g.status(t,'disarm',1,1,e);
-  }
   if(e.key==='don'&&!e.state.triggeringMark&&t.kind==='champion'&&t.team!==e.team&&(e.state.villain===t.id||recentKiller(g,e,t))){
    if(e.state.villain===t.id)delete e.state.villain;
    if(t.hp>0){

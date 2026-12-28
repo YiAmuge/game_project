@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {Game} from '../src/game.js';
 import {CHAMPIONS} from '../src/data.js';
 import {skillCharges} from '../src/skills.js';
+import {releaseBlood} from '../src/auxiliary.js';
 import * as D from '../src/denis.js';
 const near=(a,b,tol=1e-5)=>assert.ok(Math.abs(a-b)<tol,`${a} != ${b}`);
 function arena(key='ppui'){const g=new Game(key,'top',{mode:'training',seed:731}),p=g.player;g.units=[p];g.map={bounds:{x:0,y:0,w:120,h:100},walls:[]};g.bounds=g.map.bounds;g.effects=[];g.projectiles=[];g.zones=[];Object.assign(g.practice,{lineStopped:true,pauseXp:true,noCooldown:false,invincible:false});Object.assign(p,{x:40,y:30,lastDamageAt:999,lastAttackAt:999});g.input.aim={x:46,y:30};g.aiChampion=g.aiMinion=g.aiNeutral=g.aiStructure=()=>{};return{g,p};}
@@ -31,8 +32,8 @@ test('Yi receives one fragment per champion on the first and last field hits and
  const {g,p}=arena('yi'),t=unit(g,43);unit(g,44);
  assert.equal(g.cast(p,'a',p),false);assert.ok(g.cast(p,'q',t));run(g,2.8);
  assert.equal(p.state.fragments,2);run(g,.25);assert.equal(p.state.fragments,4);
- p.goldenBough=true;const speed=g.speed(p);assert.ok(g.cast(p,'a',p));near(p.state.fragments,0);
- near(g.shield(p),p.maxHp*.2);near(g.speed(p),speed+g.baseSpeed(p)*.12);near(p.aCd,g.cooldown(p,'a'));
+ p.goldenBough=true;p.hp=p.maxHp/2;const speed=g.speed(p);assert.ok(g.cast(p,'a',p));near(p.state.fragments,0);
+ near(g.shield(p),0);near(p.hp,p.maxHp*.53);near(g.speed(p),speed+g.baseSpeed(p)*.12);near(p.aCd,g.cooldown(p,'a'));
 });
 test('recent ally killers are marked again after consumption while a normal mark is spent once',()=>{
  const {g,p}=arena('don'),t=unit(g),ally=unit(g,42,34,0);
@@ -108,10 +109,11 @@ test('Honglu leaves a stationary current that carries new targets three units pe
  run(g,.5);near(late.x,43);near(outside.x,40);near(late.y,30);
  run(g,1.6);assert.ok(!g.zones.some(z=>z.kind==='current'));
 });
-test('Ishmael shock is immediate and halves incoming control duration only during the buff',()=>{
+test('Ishmael guards one incoming control effect and lets subsequent effects through',()=>{
  const {g,p}=arena('ishmael'),t=unit(g);
- assert.ok(g.cast(p,'a',p));assert.ok(t.hp<t.maxHp);assert.equal(g.stat(t,'stun'),0);
- g.status(p,'root',1,2,t);near(p.status.root.until,1);
+ assert.ok(g.cast(p,'a',p));near(t.hp,t.maxHp);near(g.shield(p),p.maxHp*.12);
+ g.status(p,'root',1,2,t);assert.equal(g.stat(p,'root'),0);
+ g.status(p,'stun',1,2,t);near(p.status.stun.until,2);
  run(g,2.6);g.status(p,'root',1,2,t);near(p.status.root.until-g.time,2);
 });
 test('Heathcliff queues the slam while airborne and strikes at the landing point',async()=>{
@@ -128,8 +130,8 @@ test('Marton cannot root a recently rooted enemy even if charges are restored',(
 });
 test('Dongrang collects grown trees behind him within the auxiliary radius',()=>{
  const {g,p}=arena('dongrang');p.hp=p.maxHp/2;
- for(const x of [34.8,34.6])g.zones.push({kind:'desireTree',source:p,golden:true,x,y:p.y,until:20});
- assert.ok(g.cast(p,'a',g.input.aim));near(p.hp,p.maxHp*.57);assert.deepEqual(g.zones.map(z=>z.x),[34.6]);
+ for(const x of [35.5,35.4])g.zones.push({kind:'desireTree',source:p,golden:true,x,y:p.y,until:20});
+ assert.ok(g.cast(p,'a',g.input.aim));near(p.hp,p.maxHp*.57);assert.deepEqual(g.zones.map(z=>z.x),[35.4]);
 });
 test('Kim uses a wide slash on every swing while Salju lasts',()=>{
  const {g,p}=arena('kim'),t=unit(g,42);p.ammo=0;assert.ok(g.cast(p,'a',p));
@@ -153,4 +155,57 @@ test('Idle bats share one target scan and wait between unsuccessful searches',as
  g.hostile=(a,b)=>{calls++;return hostile(a,b);};
  for(let i=0;i<120;i++){g.time=i/120;for(const b of bats)tickBat(g,b,1/120);}
  assert.ok(calls>0&&calls<=8*g.units.length,calls);
+});
+
+test('Yi doubles fragment power without slowing, and wings benefit the caster for five seconds',()=>{
+ const {g,p}=arena('yi'),t=unit(g,47),ally=unit(g,46,31,0);
+ p.goldenBough=true;p.state.fragments=2;p.ammo=0;
+ assert.ok(g.cast(p,'r',{x:55,y:30}));
+ near(p.x,46);near(p.ammo,g.ammoCap(p));near(p.state.fragments,3);near(p.buffs.ogamdo,5);
+ assert.ok(t.hp<t.maxHp);assert.ok(!g.buff(ally,'ogamdo'));near(g.shield(ally),0);
+ const boosted=g.deal(p,t,100,{damageKind:'basic'});p.state.fragments=0;
+ near(boosted,g.deal(p,t,100,{damageKind:'basic'})*1.24);
+ p.state.fragments=5;assert.ok(g.attack(p,t));assert.equal(g.projectiles.length,7);
+ run(g,.12);near(g.stat(t,'slow'),0);
+});
+test('Nikolai can toggle without a target and stays in close range until toggled off',()=>{
+ const {g,p}=arena('nikolai');p.goldenBough=true;
+ const speed=g.speed(p);
+ assert.ok(g.cast(p,'q',g.input.aim));near(g.attackRange(p),3.6);near(p.qCd,.5);near(g.speed(p),speed);
+ assert.equal(p.motion,undefined);run(g,.49);assert.equal(g.cast(p,'q',p),false);
+ run(g,10);near(g.attackRange(p),3.6);assert.ok(g.cast(p,'q',p));near(g.attackRange(p),8);near(p.qCd,.5);
+});
+test('Nosferatu pays once on release, up to two seconds, with shielding based on actual health spent',()=>{
+ for(const seconds of [0,1,2]){
+  const {g,p}=arena('nosferatu');p.state.bloodFeast=800;
+  assert.ok(g.cast(p,'a',p,{hold:true}));assert.equal(g.cast(p,'a',p),false);
+  run(g,seconds);
+  if(seconds<2)assert.ok(releaseBlood(g,p));
+  const cost=p.maxHp*(.01+.19*seconds/2);
+  near(p.hp,p.maxHp-cost);near(g.shield(p),cost/2);
+  near(p.state.bloodFeast,810+95*seconds);assert.ok(p.aCd>0);
+  assert.equal(releaseBlood(g,p),false);
+ }
+ const {g,p}=arena('nosferatu');p.hp=11;p.state.bloodFeast=1199;
+ assert.ok(g.cast(p,'a',p));near(p.hp,1);near(g.shield(p),5);near(p.state.bloodFeast,1200);
+});
+test('Nelly binds all enemies hit by one attack, once per target, on basic, tactical and ultimate',()=>{
+ for(const slot of ['basic','q','r']){
+  const {g,p}=arena('nelly'),a=unit(g,41),b=unit(g,41.45);
+  assert.ok(g.cast(p,'a',p));
+  if(slot==='basic')assert.ok(g.attack(p,a));
+  else assert.ok(g.cast(p,slot,a));
+  run(g,.16);
+  for(const t of slot==='r'?[a]:[a,b]){
+   near(g.stat(t,'root'),1);near(g.stat(t,'disarm'),1);
+   near(t.status.root.until,t.status.disarm.until);
+   assert.ok(t.status.root.until>=.7&&t.status.root.until<=.86);
+  }
+  assert.equal(p.state.bindUntil,undefined);
+ }
+});
+test('Starbuck delay applies even when another skill resets the tactical cooldown',()=>{
+ const {g,p}=arena('starbuck'),t=unit(g,42);
+ assert.ok(g.cast(p,'q',t));p.qCd=0;
+ run(g,.29);assert.equal(g.cast(p,'q',t),false);run(g,.01);assert.ok(g.cast(p,'q',t));
 });

@@ -116,10 +116,10 @@ test('consumables have no live module, champion resource, purchase, use or codex
 test('Starbuck joins ordinary drafts with requested grades, harpoon damage and jungle rewards',()=>{
  const {g,p,t}=quiet('starbuck');assert.equal(Object.keys(CHAMPIONS).length,39);assert.deepEqual([CHAMPIONS.starbuck.power,CHAMPIONS.starbuck.health,CHAMPIONS.starbuck.speed,p.ammo,CHAMPIONS.starbuck.reload],[3,4,2,2,3]);g.units=[p];const n=g.makeNeutral(42,7,'side');const before=n.hp;g.deal(p,n,100,{fixed:true});close(before-n.hp,112);g.kill(n,p);close(p.xp,55*1.1);
 });
-test('Starbuck can follow a stationary basic with a 6.6-unit auxiliary dash',()=>{
- const {g,p,t}=quiet('starbuck');t.x=41.4;const hp=t.hp;g.attack(p,t);close(hp-t.hp,200*.9);assert.equal(p.motion,undefined);const x=p.x;assert.ok(g.cast(p,'a',{x:x+1,y:p.y}));close(p.motion.total,6.6);run(g,.5);close(hp-t.hp,410*.9);close(p.x,x+6.6);
+test('Starbuck can follow a stationary basic with a 5.3-unit auxiliary dash',()=>{
+ const {g,p,t}=quiet('starbuck');t.x=41.4;const hp=t.hp;g.attack(p,t);close(hp-t.hp,200*.9);assert.equal(p.motion,undefined);const x=p.x;assert.ok(g.cast(p,'a',{x:x+1,y:p.y}));close(p.motion.total,5.3);run(g,.5);close(hp-t.hp,410*.9);close(p.x,x+5.3);
 });
-test('Starbuck tactical uses five deliberate casts with six-percent damage increments',()=>{const {g,p,t}=quiet('starbuck');t.x=42;const hits=[],deal=g.deal.bind(g);g.deal=(e,t,n,o)=>{if(e===p&&!o?.fixed)hits.push({at:g.time,n});return deal(e,t,n,o);};for(let i=0;i<5;i++){assert.ok(g.cast(p,'q',t));run(g,.2);}assert.equal(hits.length,5);for(let i=0;i<5;i++)close(hits[i].n,140*(1+.06*i));close(g.stat(t,'slow'),.3);assert.equal(p.state.starbuckChain,undefined);assert.ok(p.qCd>0);});
+test('Starbuck tactical uses five deliberate casts with six-percent damage increments',()=>{const {g,p,t}=quiet('starbuck');t.x=42;const hits=[],deal=g.deal.bind(g);g.deal=(e,t,n,o)=>{if(e===p&&!o?.fixed)hits.push({at:g.time,n});return deal(e,t,n,o);};for(let i=0;i<5;i++){assert.ok(g.cast(p,'q',t));run(g,.3);}assert.equal(hits.length,5);for(let i=0;i<5;i++)close(hits[i].n,140*(1+.06*i));close(g.stat(t,'slow'),.3);assert.equal(p.state.starbuckChain,undefined);assert.ok(p.qCd>0);});
 
 test('Starbuck ultimate leaps for .7 seconds and resets tactical on hit or miss',()=>{
  const {g,p,t}=quiet('starbuck');t.x=46;p.qCd=5;assert.ok(g.cast(p,'r',{x:46,y:7}));assert.ok(g.hidden(p));const hp=t.hp;run(g,.65);assert.ok(p.x>40&&p.x<46);close(t.hp,hp);run(g,.1);assert.equal(g.hidden(p),false);assert.ok(p.x>44&&t.hp<hp);close(p.qCd,0);assert.ok(distance(p,t)>=p.radius+t.radius);
