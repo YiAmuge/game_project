@@ -20,6 +20,7 @@ import { CLERK_FRAMES } from './clerk-sprites.js';
 import { SPRITE_FRAMES } from './sprites-v36.js';
 // Generated fan-art atlas; source revisions are recorded in assets/sprites-v36.json.
 export const FRAMES = {
+  trainingRabbit:{x:0,y:0,w:326,h:566,sheet:30,face:[18,0,290,290]},
   yan:{x:16,y:167,w:347,h:658,sheet:8},yanDistorted:{x:391,y:177,w:373,h:647,sheet:8},yanHand:{x:756,y:355,w:392,h:278,sheet:8},yanSword:{x:1181,y:467,w:571,h:149,sheet:8},
   sora:{x:142,y:92,w:500,h:784,sheet:7},soraEgo:{x:1139,y:47,w:553,h:829,sheet:7},
   kim:{x:196,y:105,w:602,h:771,sheet:6,mirror:true},ppui:{x:1091,y:42,w:478,h:834,sheet:6},
@@ -47,10 +48,11 @@ export const FRAMES = {
 Object.assign(FRAMES,SPRITE_FRAMES,CLERK_FRAMES,MINION_FRAMES,NEEDLE_FRAMES,BOSS_FRAMES,JAMILA_FRAMES,WORLD_FRAMES,KROMER_FRAMES);
 Object.assign(FRAMES,ULTIMATE_WEAPON_FRAMES,ARCANA_FRAMES,EZRA_FRAMES,MOSES_FRAMES,GOLDEN_WEAPON_FRAMES,AHAB_EGO_FRAMES,MEI_FRAMES,MAXIM_FRAMES,NIKOLAI_FRAMES,DENIS_FRAMES,BUFFET_FRAMES);
 for(const [key,face]of Object.entries(PORTRAIT_CROPS))if(FRAMES[key])FRAMES[key].face=face;
-export const ATLAS_FILES=['champions','champions-extra','champions-v05','champions-v06','champions-v08','champions-v10','champions-v12','champions-v13','champions-v17','champions-v36','weapons-v36','clerks-v49','minions-v52','needles-v54','boss-v55','jamila-v62','world-v69','kromer-v102','ultimate-weapons-v102','arcana-v102','ezra-v103','moses-v103','ryoshu-arayashiki','ahab-gasharpoon','mei','maxim','nikolai','denis','buffet','ezra-sandwich'];
-const ATLAS_IDS=['sprite-data','sprite-data-extra','sprite-data-v05','sprite-data-v06','sprite-data-v08','sprite-data-v10','sprite-data-v12','sprite-data-v13','sprite-data-v17','sprite-data-v36','weapon-data-v36','clerk-data-v49','minion-data-v52','needle-data-v54','boss-data-v55','jamila-data-v62','world-data-v69','kromer-data-v102','ultimate-weapon-data-v102','arcana-data-v102','ezra-data-v103','moses-data-v103','ryoshu-arayashiki-data','ahab-gasharpoon-data','mei-data','maxim-data','nikolai-data','denis-data','buffet-data','ezra-sandwich-data'];
+export const ATLAS_FILES=['champions','champions-extra','champions-v05','champions-v06','champions-v08','champions-v10','champions-v12','champions-v13','champions-v17','champions-v36','weapons-v36','clerks-v49','minions-v52','needles-v54','boss-v55','jamila-v62','world-v69','kromer-v102','ultimate-weapons-v102','arcana-v102','ezra-v103','moses-v103','ryoshu-arayashiki','ahab-gasharpoon','mei','maxim','nikolai','denis','buffet','ezra-sandwich','training-rabbit'];
+const ATLAS_IDS=['sprite-data','sprite-data-extra','sprite-data-v05','sprite-data-v06','sprite-data-v08','sprite-data-v10','sprite-data-v12','sprite-data-v13','sprite-data-v17','sprite-data-v36','weapon-data-v36','clerk-data-v49','minion-data-v52','needle-data-v54','boss-data-v55','jamila-data-v62','world-data-v69','kromer-data-v102','ultimate-weapon-data-v102','arcana-data-v102','ezra-data-v103','moses-data-v103','ryoshu-arayashiki-data','ahab-gasharpoon-data','mei-data','maxim-data','nikolai-data','denis-data','buffet-data','ezra-sandwich-data','training-rabbit-data'];
 const atlasImages=new Map();
 export function visualForm(g,e){
+ if(e.trainingDummy)return 'trainingRabbit';
  if(e.buffet)return 'buffet';
  if(e.key==='ahab'&&e.state?.gasharpoon)return 'ahabGasBody';
  if(e.bloodBat)return 'bloodBat';

@@ -86,7 +86,7 @@ export class Renderer {
     for(let y=0;y<b.h;y+=2)this.line([{x:0,y},{x:b.w,y}],'#96bba60a',.03);
     for(const w of game.map.walls){c.fillStyle='#53665b';c.fillRect(w.x,w.y,w.w,w.h);c.strokeStyle='#9caf90';c.lineWidth=.04;c.strokeRect(w.x,w.y,w.w,w.h);}
     const h=Training.HAZARD;c.fillStyle='#a554472d';c.fillRect(h.x,h.y,h.w,h.h);c.strokeStyle='#d09370';c.lineWidth=.08;c.strokeRect(h.x,h.y,h.w,h.h);
-    this.text('피해 장판',h.x+h.w/2,h.y+h.h/2-.25,'#e3ab88',.3);this.text('초당 최대 체력 3.3%',h.x+h.w/2,h.y+h.h/2+.3,'#e3ab88',.23);
+    this.text('피해 장판',h.x+h.w/2,h.y+h.h/2-.25,'#e3ab88',.3);this.text('초당 최대 체력 '+game.practice.hazardRate+'%',h.x+h.w/2,h.y+h.h/2+.3,'#e3ab88',.23);
     const f=Training.SPAWN;this.circle(f.x,f.y,2.5,'#7ed3d21a','#a4ded8',.08);this.circle(f.x,f.y,1.6,null,'#a4ded855',.06);this.text('부활소',f.x,f.y+3,'#b7e4db',.4);
     this.line(Training.lanePath(0),'#ab9c6644',2.5);this.text(game.practice.lineStopped?'라인 정지 · 우측 상단 옵션에서 초기화':'미니언 · 포탑 실험 라인',41.5,12,'#d4bf89',.43);
   }
@@ -177,7 +177,11 @@ export class Renderer {
 
       return;
     }
-    if(e.trainingDummy){const team=e.team===(game.player?.team??0)?'#a9d3df':'#e2a79a';this.line([{x:e.x,y:e.y+.25},{x:e.x,y:e.y-1.8}],'#8d7959',.2);this.line([{x:e.x-.7,y:e.y-.85},{x:e.x+.7,y:e.y-.85}],'#a49171',.18);this.circle(e.x,e.y-1.5,.48,'#a99772',team,.085);this.circle(e.x,e.y-1.5,.23,null,team,.05);this.line([{x:e.x-.5,y:e.y+.3},{x:e.x+.5,y:e.y+.3}],'#9f8c66',.14);return;}
+    if(e.trainingDummy){
+      const f=FRAMES.trainingRabbit,atlas=this.atlasFor('trainingRabbit'),h=spriteHeight('trainingRabbit'),w=h*f.w/f.h;
+      if(atlas.complete&&atlas.naturalWidth)c.drawImage(atlas,f.x,f.y,f.w,f.h,e.x-w/2,e.y+.37-h,w,h);
+      return;
+    }
     if(e.kind==='bait'){c.save();c.translate(e.x,e.y-.65);drawMartonFairy(c,game.time,.8);c.restore();return;}
     const def=CHAMPIONS[e.key],inBush=game.bushAt(e),angle=bodyFacing(game,e);
     if(!this.billboardPass)CombatVisuals.behind(this,e,game);c.save();if(inBush)c.globalAlpha=.72;if(e.key==='ryoshu'&&e.invulnerableUntil>game.time)c.globalAlpha*=.65;c.globalAlpha*=leapOpacity(e);

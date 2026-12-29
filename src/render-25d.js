@@ -121,13 +121,13 @@ export class Renderer25D {
   r.text('부활소',f.x,f.y+3.1,'#c3e9dc',.42);
   const h=this.layout.hazard;c.fillStyle='#b3574d70';c.fillRect(h.x,h.y,h.w,h.h);c.strokeStyle='#f1b18d';c.lineWidth=.07;c.strokeRect(h.x,h.y,h.w,h.h);
   for(let i=.35;i<h.w;i+=.7)r.line([{x:h.x+i,y:h.y+.2},{x:h.x+i,y:h.y+h.h-.2}],'#efae8c55',.04);
-  r.text('피해 장판 · 초당 3.3%',h.x+h.w/2,h.y+h.h/2,'#ffe1b8',.32);
+  r.text('피해 장판 · 초당 '+game.practice.hazardRate+'%',h.x+h.w/2,h.y+h.h/2,'#ffe1b8',.32);
   r.line(Training.lanePath(0,game),'#d5c28b35',2.6);r.text(game.practice.lineStopped?'라인 정지 · 옵션에서 초기화':'미니언 · 포탑 회랑',41.6,11,'#e3d2a5',.42);
 
   c.restore();
  }
  staticFloor(game){
-  const stamp=game.training?game.practice.lineStopped:'match-'+game.player.team;if(this.floorStamp===stamp)return;this.floorStamp=stamp;
+  const stamp=game.training?game.practice.lineStopped+'-'+game.practice.hazardRate:'match-'+game.player.team;if(this.floorStamp===stamp)return;this.floorStamp=stamp;
   const r=this.floorPainter,c=r.ctx,b=this.layout.bounds;c.setTransform(this.floorCanvas.width/b.w,0,0,this.floorCanvas.height/b.h,-b.x*this.floorCanvas.width/b.w,-b.y*this.floorCanvas.height/b.h);
   this.floorMarks(game,r,b);this.floorTexture.needsUpdate=true;this.sceneryDirty=true;
  }

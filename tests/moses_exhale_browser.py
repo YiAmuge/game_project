@@ -1,4 +1,4 @@
-"""Verify one recorded exhale per held burst, immediate rearming, and v1.0.4 offline UI."""
+"""Verify one recorded exhale per held burst, immediate rearming, and v1.0.5 offline UI."""
 import asyncio,os,re
 from pathlib import Path
 from playwright.async_api import async_playwright
@@ -17,7 +17,7 @@ async def main():
      if r.request.url==url:await r.continue_()
      else:external.append(r.request.url);await r.abort()
     await page.route('**/*',route)
-   await page.goto(url,wait_until='networkidle',timeout=90000);assert await page.locator('#menu-version').inner_text()=='v1.0.4'
+   await page.goto(url,wait_until='networkidle',timeout=90000);assert await page.locator('#menu-version').inner_text()=='v1.0.5'
    await page.click('#training-open');await page.click('.champion-option[data-key="moses"]');await page.click('#start');await page.wait_for_function('__moba.mode==="playing"');await page.evaluate('()=>__moba.audio.synth.swings.ready')
    if mode=='offline':await ctx.set_offline(True)
    await page.evaluate(SETUP,'moses');await page.evaluate('__moba.audio.synth.swings.history=[]');await page.wait_for_timeout(200)
@@ -38,6 +38,6 @@ async def main():
    assert await page.evaluate('__moba.game.player.attackSerial===7&&__moba.game.player.state.mosesAir===23')
    assert await page.evaluate('__moba.audio.synth.swings.history.filter(s=>s.id==="mosesBreath"&&s.offset===1.24).length===2'),await page.evaluate('__moba.audio.synth.swings.history')
    await end();assert not errors,(mode,errors);assert not external,(mode,external)
-   print(mode+': two recorded exhales for two held bursts / seven actual attacks; release rearming and v1.0.4 verified.',flush=True);await ctx.close()
+   print(mode+': two recorded exhales for two held bursts / seven actual attacks; release rearming and v1.0.5 verified.',flush=True);await ctx.close()
   await b.close()
 asyncio.run(main())

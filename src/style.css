@@ -166,9 +166,22 @@ body.in-game .shop-heading{position:sticky;top:-20px;padding:14px 0 10px;backgro
 .training-panel-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:40px;padding:9px 12px;border-bottom:1px solid #6c817444}
 .training-panel-heading h2{margin:0;font-size:12px;font-weight:600;letter-spacing:.08em}.training-panel-heading button{font-size:11px;color:#dfcc9b;padding:4px;white-space:nowrap}
 .training-panel.collapsed{width:192px}.training-panel.collapsed .training-panel-heading{border-bottom:0}
-.training-panel .training-options{padding:8px 12px 12px;max-height:min(420px,calc(100dvh - 170px));overflow-y:auto;overscroll-behavior:contain}
+.training-panel .training-options{padding:8px 12px 12px;max-height:min(575px,calc(100dvh - 170px));overflow-y:auto;overscroll-behavior:contain}
 .training-panel .training-options p{margin:0 0 8px;font-size:10px}.training-panel .training-options small{display:block;font-size:10px;line-height:1.5}
 .training-panel .training-toggles{gap:6px;margin:8px 0 10px}.training-panel .training-toggles label{gap:8px;padding:6px 8px;font-size:11px}.training-panel .training-toggles input{width:15px;height:15px;margin:0}
+.training-panel .training-toggles{grid-template-columns:repeat(2,minmax(0,1fr))}
+.training-panel .training-toggles label:last-child{grid-column:1/-1}
+.training-hazard{margin:0 0 10px;padding:7px 10px;background:#1b282a;border:1px solid #75634d}
+.training-hazard>div,.training-hazard span{display:flex;align-items:center;justify-content:space-between;gap:4px;font-size:12px}
+.training-hazard span{color:#ffcb92;font-variant-numeric:tabular-nums}
+#training-hazard-value{box-sizing:border-box;width:64px;border:1px solid #866e52;background:#101d20;color:inherit;text-align:right;font:inherit;padding:3px}
+#training-hazard{display:block;width:100%;height:24px;accent-color:#f1b270;margin:2px 0;cursor:pointer;touch-action:pan-y}
+#training-buffet{width:100%;padding:8px;margin:0 0 10px;background:#53212b;border:1px solid #cc8069;color:#ffdfb0;font-weight:bold;font-size:12px}
+#training-buffet:hover{background:#763340}
+body.mobile-ui .training-panel .training-toggles{grid-template-columns:1fr}
+body.mobile-ui .training-panel .training-options{touch-action:pan-y;max-height:calc(70dvh - 42px)}
+body.mobile-ui .training-hazard{padding:6px}
+body.mobile-ui #training-hazard{height:30px}
 .training-panel .training-actions{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:0 0 10px}.training-panel .training-actions button:last-child{grid-column:1/-1}
 .training-panel .training-actions button,.training-panel .training-change button{padding:8px 7px;font-size:11px}.training-panel .training-change{flex-direction:row;gap:6px;margin:6px 0 8px}.training-panel .training-change select{padding:7px 6px;font-size:11px}.training-panel label[for=training-champion]{font-size:11px}
 body.in-game.training-mode .event-feed{right:324px;max-width:250px}
@@ -178,7 +191,7 @@ body.in-game.training-mode .event-feed{right:324px;max-width:250px}
 
 .training-panel .training-actions button:last-child{grid-column:auto}#training-summon-dialog{width:min(520px,94vw)}#training-summon-dialog select{min-height:42px}#summon-stage .training-actions{margin-bottom:10px}
 
-#training-remove-dialog{width:min(600px,94vw)}#training-remove{grid-column:1/-1}#training-remove-dialog .training-actions{margin-bottom:15px}
+#training-remove-dialog{width:min(600px,94vw)}#training-level-open{grid-column:1/-1}#training-remove-dialog .training-actions{margin-bottom:15px}
 
 /* A real WebGL scene below the existing input/HUD canvas. */
 #arena-3d{position:absolute;inset:0;width:100%;height:100%;max-height:none;aspect-ratio:auto;pointer-events:none;z-index:0;image-rendering:auto}
@@ -353,7 +366,7 @@ body.mobile-ui.in-game .match-bar{position:fixed;left:50%;right:auto;top:5px;tra
 body.mobile-ui.in-game .scoreboard{position:fixed;inset:7px 15px 7px 218px;width:auto;max-width:none;max-height:none;overflow:auto;padding:12px;background:#0e2029ed;z-index:25;touch-action:pan-y}body.mobile-ui.in-game #score-map{width:100%;height:auto;max-height:32vh;aspect-ratio:87.72/62.8;touch-action:none}body.mobile-ui.in-game .scoreboard .ping-help,body.mobile-ui.in-game .scoreboard>small{display:none}body.mobile-ui.in-game .scoreboard .score-scroll{max-height:100px;overflow:auto}body.mobile-ui.in-game .scoreboard td,body.mobile-ui.in-game .scoreboard th{font-size:8px;padding:5px}body.mobile-ui.in-game .scoreboard .overlay-heading{font-size:10px}body.mobile-ui.in-game #mobile-score-skills{display:block;border-top:1px solid #728a8c66;margin-top:8px;padding-top:6px}#mobile-score-skills nav{display:flex;gap:4px;margin-bottom:5px}#mobile-score-skills nav button{font-size:9px;min-height:30px;border:1px solid #617b8a;padding:4px 8px}#mobile-score-skills nav button.selected{color:#f1d58e;background:#3b473e}#mobile-score-skills strong{font-size:11px}#mobile-score-skills p{font-size:10px;line-height:1.6;margin:5px 0;max-height:70px;overflow:auto}
 body.mobile-ui #ping-menu{z-index:50}body.mobile-ui #ping-menu .ping-heading{padding:5px;font-size:11px}body.mobile-ui #ping-menu .ping-heading small{display:none}body.mobile-ui #ping-menu .ping-objectives{grid-template-columns:repeat(4,minmax(0,1fr));gap:3px}body.mobile-ui #ping-menu .ping-choice{min-height:54px;padding:3px;gap:2px}body.mobile-ui #ping-menu .ping-choice canvas{width:34px;height:34px;max-height:none}body.mobile-ui #ping-menu .ping-choice span{font-size:9px;line-height:1.1}body.mobile-ui #ping-menu .ping-team{padding:3px}body.mobile-ui #ping-menu .ping-team-grid{gap:3px}body.mobile-ui #ping-menu .ping-team>small{font-size:8px}
 body.mobile-ui.in-game .shop{position:fixed;inset:8px 55px 8px 66px;width:auto;max-width:none;height:auto;max-height:none;overflow:auto;padding:14px;z-index:40;touch-action:pan-y}body.mobile-ui.in-game .shop-heading h2{font-size:17px;margin:2px 0}body.mobile-ui.in-game #shop-status{font-size:10px;margin:4px 0}body.mobile-ui.in-game .shop-workspace{grid-template-columns:minmax(160px,1fr) minmax(170px,1fr);gap:12px}body.mobile-ui.in-game #shop-detail{max-height:48vh;overflow:auto}body.mobile-ui.in-game .shop-upgrades{margin-top:10px}body.mobile-ui.in-game .upgrade-card{min-width:100px}
-body.mobile-ui.in-game .training-panel{top:6px;right:8px;max-width:190px;max-height:75vh;overflow:auto;z-index:30}body.mobile-ui.in-game .training-panel-heading{padding:5px 7px}body.mobile-ui.in-game .training-panel h2{font-size:10px}body.mobile-ui.in-game .training-panel-heading button{font-size:9px}
+body.mobile-ui.in-game .training-panel{top:6px;right:8px;max-width:190px;max-height:75vh;overflow:hidden;z-index:36}body.mobile-ui.in-game .training-panel-heading{padding:5px 7px}body.mobile-ui.in-game .training-panel h2{font-size:10px}body.mobile-ui.in-game .training-panel-heading button{font-size:9px}
 body.mobile-ui.in-game #infiltration-help{display:none}body.mobile-ui.in-game #event-feed{left:218px;top:45px;max-width:240px}body.mobile-ui.in-game #event-feed div{font-size:9px;padding:4px 7px}
 body.mobile-ui.in-game.mobile-portrait #mobile-rotate{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:#07131ff5;z-index:100;pointer-events:auto;text-align:center}#mobile-rotate b{font:70px Arial;color:#b5c8d5}#mobile-rotate strong{font-size:17px;color:#dce7ed}
 body.mobile-ui.match-intro #mobile-controls,body.mobile-ui.match-intro #ping-controls,body.mobile-ui.match-intro #pause,body.mobile-ui.match-intro #sound-toggle{visibility:hidden;pointer-events:none}body.mobile-ui.match-cinematic #shop-toggle,body.mobile-ui.match-cinematic #mobile-status{visibility:hidden}

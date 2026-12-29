@@ -866,9 +866,10 @@ export class Game {
         const cap=this.ammoCap(e);
         if(!['moses','ezra','rudolph','yan','hohenheim','jamila'].includes(e.key)&&this.reloadRate(e)>0&&!this.buff(e,'ezraUlt')&&e.ammo<cap) {e.reloadProgress+=dt*this.reloadRate(e);const gap=this.reloadInterval(e);while(e.reloadProgress>=gap&&e.ammo<cap){e.ammo=Math.min(cap,e.ammo+1);e.reloadProgress-=gap;}}
         if(e.ammo>=cap)e.reloadProgress=0;
-        const natural=this.canNaturalHeal(e);e.naturalHealing=natural&&e.hp<e.maxHp;
-        if(e.key==='nosferatu'){e.naturalHealing=false;Nosferatu.naturalHeal(this,e,dt,natural);if(this.inSpawn(e)&&e.hp<e.maxHp)this.heal(null,e,e.maxHp*.12*dt,false);}else if(natural&&e.hp<e.maxHp)this.heal(null,e,e.maxHp*RULES.naturalHealRate*dt,false,{natural:true});
-        else if(!natural&&this.inSpawn(e)&&e.hp<e.maxHp)this.heal(null,e,e.maxHp*.12*dt,false);
+        const autoHeal=!this.training||e!==this.player||this.practice.autoHeal;
+        const natural=autoHeal&&this.canNaturalHeal(e);e.naturalHealing=natural&&e.hp<e.maxHp;
+        if(e.key==='nosferatu'){e.naturalHealing=false;Nosferatu.naturalHeal(this,e,dt,natural);if(autoHeal&&this.inSpawn(e)&&e.hp<e.maxHp)this.heal(null,e,e.maxHp*.12*dt,false);}else if(natural&&e.hp<e.maxHp)this.heal(null,e,e.maxHp*RULES.naturalHealRate*dt,false,{natural:true});
+        else if(autoHeal&&!natural&&this.inSpawn(e)&&e.hp<e.maxHp)this.heal(null,e,e.maxHp*.12*dt,false);
         if(!e.alive)continue;
         CampBuffs.tick(this,e);
         Skills.tick(this,e,dt);Jamila.tick(this,e,dt);V08.tick(this,e,dt);Augments.tick(this,e,dt);if(!e.alive)continue;

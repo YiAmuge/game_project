@@ -234,8 +234,29 @@ function setTrainingCollapsed(collapsed){
 $('training-panel-toggle').onclick=()=>setTrainingCollapsed(!trainingCollapsed);
 $('training-panel').addEventListener('pointerdown',()=>clearInput());
 $('training-panel').addEventListener('click',e=>{if(e.target.closest('button'))e.target.closest('button').blur();});
-$('training-panel').addEventListener('change',e=>{e.target.blur();$('arena').focus();});
-for(const [id,key] of [['training-invincible','invincible'],['training-no-cooldown','noCooldown'],['training-infinite-ammo','infiniteAmmo']])$(id).onchange=()=>{if(game.training){game.practice[key]=$(id).checked;Training.refreshOptions(game);updateHud();}};
+$('training-panel').addEventListener('change',e=>{if(e.target.type==='number')return;e.target.blur();$('arena').focus();});
+const trainingToggles=[['training-auto-heal','autoHeal'],['training-invincible','invincible'],['training-no-cooldown','noCooldown'],['training-infinite-ammo','infiniteAmmo']];
+const hazardSlider=$('training-hazard'),hazardValue=$('training-hazard-value');
+for(const field of [hazardSlider,hazardValue]){
+ const {min,max,step,initial}=Training.HAZARD_RATE;
+ Object.assign(field,{min,max,step,value:initial});
+}
+hazardSlider.oninput=()=>{
+ if(Training.setHazardRate(game,hazardSlider.valueAsNumber))hazardValue.value=game.practice.hazardRate;
+};
+function commitHazardValue(){
+ if(!game.training)return;
+ Training.setHazardRate(game,hazardValue.valueAsNumber);
+ hazardSlider.value=hazardValue.value=game.practice.hazardRate;
+}
+hazardValue.onchange=hazardValue.onblur=commitHazardValue;
+hazardValue.onkeydown=e=>{if(e.key==='Enter')hazardValue.blur();};
+$('training-buffet').onclick=()=>{
+ if(active()&&Training.switchBuffet(game)){
+  clearInput();renderPortraits();updateHud();
+ }
+};
+for(const [id,key] of trainingToggles)$(id).onchange=()=>{if(game.training){game.practice[key]=$(id).checked;Training.refreshOptions(game);updateHud();}};
 $('training-life').onclick=()=>{if(active()&&Training.deathOrRespawn(game)){clearInput();updateHud();}};
 $('training-reset-creeps').onclick=()=>{if(active()&&Training.resetCreeps(game)){toast('크립 정원을 초기화했습니다.');updateHud();}};
 $('training-reset-lane').onclick=()=>{if(active()&&Training.resetLane(game)){toast('미니언과 포탑을 초기화했습니다. 3초 후 첫 웨이브가 출발합니다.');updateHud();}};
@@ -264,7 +285,14 @@ $('remove-all').onclick=()=>{if(Training.removeSummoned(game)){$('training-remov
 $('remove-selected').onclick=()=>{if(Training.removeSummoned(game,Number($('remove-champion').value))){refreshRemoval();toast('선택한 소환 챔피언을 제거했습니다.');updateHud();}};
 function updateTrainingOptions(){
  const visible=game.training&&mode==='playing';$('training-panel').classList.toggle('hidden',!visible);if(!visible)return;
- for(const [id,key] of [['training-invincible','invincible'],['training-no-cooldown','noCooldown'],['training-infinite-ammo','infiniteAmmo']])$(id).checked=game.practice[key];
+ for(const [id,key] of trainingToggles)$(id).checked=game.practice[key];
+ if(hazardSlider.valueAsNumber!==game.practice.hazardRate)hazardSlider.value=game.practice.hazardRate;
+ if(document.activeElement!==hazardValue&&hazardValue.valueAsNumber!==game.practice.hazardRate)hazardValue.value=game.practice.hazardRate;
+ const transform=$('training-buffet');
+ transform.hidden=!Training.canSwitchBuffet(game);
+ transform.disabled=!game.player.alive;
+ const label=game.player.buffet?'뿌이로 돌아가기':'뷔페로 변신';
+ if(transform.textContent!==label)transform.textContent=label;
  $('training-ai').checked=game.practice.championAI;
  $('training-life').textContent=game.player.alive?'즉시 사망':'즉시 부활';$('training-teleport').disabled=!game.player.alive;
 
@@ -297,7 +325,7 @@ function updateShopInventory(p){
  document.querySelectorAll('canvas[data-augment]:not([data-painted])').forEach(c=>AugmentArt.drawAugment(c,c.dataset.augment));
 }
 function updateTeamPortraits(){
- for(const [team,id] of [[0,'ally-portraits'],[1,'enemy-portraits']]){const holder=$(id),list=game.champions(team===0?game.player.team:1-game.player.team).filter(e=>!e.trainingDummy),signature=list.map(e=>e.id+':'+e.key).join(',');if(holder.dataset.signature!==signature){holder.dataset.signature=signature;holder.replaceChildren();for(const e of list){const wrap=document.createElement('div');wrap.className='match-face';wrap.dataset.unit=e.id;wrap.title=e.name;const face=document.createElement('canvas');face.width=face.height=64;const timer=document.createElement('small'),coin=document.createElement('i');coin.textContent='💰';coin.title='현상금';wrap.append(face,timer,coin);holder.append(wrap);}}
+ for(const [team,id] of [[0,'ally-portraits'],[1,'enemy-portraits']]){const holder=$(id),list=game.champions(team===0?game.player.team:1-game.player.team).filter(e=>!e.trainingDummy),signature=list.map(e=>e.id+':'+e.name).join(',');if(holder.dataset.signature!==signature){holder.dataset.signature=signature;holder.replaceChildren();for(const e of list){const wrap=document.createElement('div');wrap.className='match-face';wrap.dataset.unit=e.id;wrap.title=e.name;const face=document.createElement('canvas');face.width=face.height=64;const timer=document.createElement('small'),coin=document.createElement('i');coin.textContent='💰';coin.title='현상금';wrap.append(face,timer,coin);holder.append(wrap);}}
  for(const wrap of holder.children){const e=list.find(e=>e.id===Number(wrap.dataset.unit));wrap.classList.toggle('dead',!e.alive);wrap.querySelector('small').textContent=e.alive?'':Number.isFinite(e.respawnAt)?Math.max(0,Math.ceil(e.respawnAt-game.time)):'∞';wrap.querySelector('i').classList.toggle('hidden',!game.bounty(e));portrait(wrap.querySelector('canvas'),visualForm(game,e),renderer.atlas,renderer.atlasExtra,renderer.atlasV05,renderer.atlasV06,renderer.atlasV08,renderer.atlasV10,renderer.atlasV12,renderer.atlasV13,renderer.atlasV17);}
  }
 }

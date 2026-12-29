@@ -9,7 +9,7 @@
   <link rel="stylesheet" href="./src/style.css">
 </head>
 <body class="menu-screen">
-  <span id="menu-version" aria-label="현재 게임 버전">v1.0.4</span>
+  <span id="menu-version" aria-label="현재 게임 버전">v1.0.5</span>
   <div id="menu-scenery" aria-hidden="true"><img id="menu-background" alt=""></div>
   <aside id="menu-fan-notice" aria-label="비공식 팬메이드 안내">
     <span>이 게임은 Project Moon과 관계없는 비공식 · 비영리 2차 팬메이드 창작물입니다.</span>
@@ -18,7 +18,7 @@
   <header class="masthead">
     <a id="home" class="brand" href="#" aria-label="도시 경계 처음으로"><span class="brand-mark">◈</span><span>도시 경계<small>CITY BORDER</small></span></a>
     <nav><span class="nav-active">아레나</span><button id="archive-open">도감</button><button id="help-open">플레이 가이드 ↗</button></nav>
-    <span class="build-tag"><i></i> USER HOSTED <b>1.0.4</b></span>
+    <span class="build-tag"><i></i> USER HOSTED <b>1.0.5</b></span>
   </header>
   <main>
     <section class="match-bar" aria-label="경기 상태">
@@ -63,12 +63,20 @@
     <aside id="augment-tray" class="augment-tray hidden" aria-label="보유 E.G.O 기프트"></aside>
     <aside id="training-panel" class="training-panel hidden" aria-label="연습장 옵션">
       <div class="training-panel-heading"><h2>연습장 옵션</h2><button id="training-panel-toggle" aria-controls="training-options" aria-expanded="true">접기 ▴</button></div>
-      <section id="training-options" class="training-options"><p>옵션은 현재 연습장에만 적용됩니다.</p><div class="training-toggles"><label><input id="training-invincible" type="checkbox"> 상시 무적</label><label><input id="training-no-cooldown" type="checkbox"> 스킬 쿨타임 제거</label><label><input id="training-infinite-ammo" type="checkbox"> 무한 탄창 · 정신력</label><label><input id="training-ai" type="checkbox"> 소환한 챔피언 AI</label></div><div class="training-actions"><button id="training-life">즉시 사망</button><button id="training-reset-creeps">크립 초기화</button><button id="training-reset-lane">미니언 &amp; 포탑 초기화</button><button id="training-teleport">해당 지점으로 이동</button><button id="training-summon">챔피언 소환</button><button id="training-remove">소환한 챔피언 제거</button><button id="training-level-open">레벨 조정</button></div><div class="training-change"><button id="training-change-champion">내 챔피언 변경</button></div><small>변경 시 레벨·강화 시술·E.G.O 기프트를 유지하고 체력과 탄창을 회복합니다.</small></section>
+      <section id="training-options" class="training-options"><p>옵션은 현재 연습장에만 적용됩니다.</p><div class="training-toggles">
+        <label><input id="training-auto-heal" type="checkbox" checked> 자동 회복</label><label><input id="training-invincible" type="checkbox"> 상시 무적</label><label><input id="training-no-cooldown" type="checkbox"> 스킬 쿨타임 제거</label><label><input id="training-infinite-ammo" type="checkbox"> 무한 탄창 · 정신력</label><label><input id="training-ai" type="checkbox"> 소환한 챔피언 AI</label></div>
+        <div class="training-hazard">
+          <div><label for="training-hazard">피해 장판</label><span><input id="training-hazard-value" aria-label="초당 최대 체력 피해율" type="number" inputmode="decimal">%</span></div>
+          <input id="training-hazard" type="range" aria-describedby="training-hazard-help">
+          <small id="training-hazard-help">초당 최대 체력의 1~50% 고정 피해</small>
+        </div>
+        <button id="training-buffet" hidden>뷔페로 변신</button>
+        <div class="training-actions"><button id="training-life">즉시 사망</button><button id="training-reset-creeps">크립 초기화</button><button id="training-reset-lane">미니언 &amp; 포탑 초기화</button><button id="training-teleport">해당 지점으로 이동</button><button id="training-summon">챔피언 소환</button><button id="training-remove">소환한 챔피언 제거</button><button id="training-level-open">레벨 조정</button></div><div class="training-change"><button id="training-change-champion">내 챔피언 변경</button></div><small>변경 시 레벨·강화 시술·E.G.O 기프트를 유지하고 체력과 탄창을 회복합니다.</small></section>
     </aside>
   </main>
   <footer><span>PROJECT MOON UNOFFICIAL FAN GAME</span><span>기획서 v1.0 기반 · 팬 아트 / 밸런스 검증용</span><span>CITY BORDER © FAN PROJECT</span></footer>
   <dialog id="training-level-dialog"><div class="dialog-heading"><h2>레벨 조정</h2><button class="close-dialog" aria-label="레벨 창 닫기">×</button></div><div id="training-levels" class="level-buttons"></div><button id="training-pause-xp" aria-pressed="false">경험치 획득 중단: 꺼짐</button></dialog>
-  <dialog id="training-remove-dialog"><div class="dialog-heading"><h2>소환한 챔피언 제거</h2><button class="close-dialog" aria-label="제거 창 닫기">×</button></div><p id="remove-status"></p><div class="training-actions"><button id="remove-all">전부 제거</button><button id="remove-choose">지정한 챔피언 제거</button></div><div id="remove-selection" class="hidden"><label for="remove-champion">제거할 소환 챔피언</label><div class="training-change"><select id="remove-champion"></select><button id="remove-selected">선택한 챔피언 제거</button></div></div><small>소환 순서의 번호와 아군·적군으로 구분합니다. 플레이어와 기존 허수아비는 제거하지 않습니다.</small></dialog>
+  <dialog id="training-remove-dialog"><div class="dialog-heading"><h2>소환한 챔피언 제거</h2><button class="close-dialog" aria-label="제거 창 닫기">×</button></div><p id="remove-status"></p><div class="training-actions"><button id="remove-all">전부 제거</button><button id="remove-choose">지정한 챔피언 제거</button></div><div id="remove-selection" class="hidden"><label for="remove-champion">제거할 소환 챔피언</label><div class="training-change"><select id="remove-champion"></select><button id="remove-selected">선택한 챔피언 제거</button></div></div><small>소환 순서의 번호와 아군·적군으로 구분합니다. 플레이어와 교육용 오뚜기 토끼는 유지됩니다.</small></dialog>
 <dialog id="training-pick-dialog" class="training-pick-dialog" aria-labelledby="training-pick-title"></dialog>
 <section id="archive" class="codex-page hidden" tabindex="-1" aria-label="도시 도감"></section>
   <section id="scoreboard" class="scoreboard hidden" aria-label="확대 미니맵과 점수창"><div class="overlay-heading"><span>전장 현황 · TAB을 떼면 닫기</span><button id="score-close">×</button></div><p class="ping-help">Q 공격 · E 도움 · R 후퇴 / 짧게: 즉시 신호 · 길게 누르고 아이콘으로 드래그: 대상 지정</p><canvas id="score-map" width="1024" height="576" aria-label="확대 전장 지도"></canvas><div id="camp-timers" class="camp-timers" aria-label="크립 재생성 시간"></div><div class="score-scroll"><table><thead><tr><th>챔피언</th><th>닉네임</th><th>레벨</th><th>K / D / A</th><th>강화 시술</th><th>보유 E.G.O 기프트</th></tr></thead><tbody id="score-rows"></tbody></table></div><small>강화 시술은 구매 단계로 표시됩니다.</small></section>

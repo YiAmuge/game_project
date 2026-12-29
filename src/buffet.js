@@ -48,8 +48,8 @@ export function cast(g,e,slot,p){
 export function tick(g,e){
  const a=e.state.buffetAwakening;if(a){if(!e.alive||g.stat(e,'stun')||g.stat(e,'silence')||e.motion||distance(e,a)>.1)cancel(g,e);else if(g.time+1e-8>=a.until)transform(g,e);}
  if(!active(e))return;
- const q=e.state.buffetQ;if(q){if(g.stat(e,'stun')||g.stat(e,'silence')){delete e.state.buffetQ;e.channelUntil=g.time;}else if(g.time+1e-8>=q.until){delete e.state.buffetQ;g.addBuff(e,'buffetStride',P.qDuration);e.phaseEnemiesUntil=Math.max(e.phaseEnemiesUntil||0,g.time+P.qDuration);for(let i=0;i<6;i++){
- const pulse=()=>{for(const t of [...g.units])if(g.hostile(e,t)&&distance(e,t)<=P.qRange+t.radius&&g.clearLine(e,t)){
+ const q=e.state.buffetQ;if(q){if(g.stat(e,'stun')||g.stat(e,'silence')){delete e.state.buffetQ;e.channelUntil=g.time;}else if(g.time+1e-8>=q.until){delete e.state.buffetQ;g.addBuff(e,'buffetStride',P.qDuration);e.phaseEnemiesUntil=Math.max(e.phaseEnemiesUntil||0,g.time+P.qDuration);const form=e.state.buffetGeneration;for(let i=0;i<6;i++){
+ const pulse=()=>{if(!active(e)||e.state.buffetGeneration!==form)return;for(const t of [...g.units])if(g.hostile(e,t)&&distance(e,t)<=P.qRange+t.radius&&g.clearLine(e,t)){
  const hit=()=>{if(!t.alive||g.hidden(t))return;g.action(e,'skill',()=>{const before=g.shield(t),actual=g.deal(e,t,P.qDamage,{sound:{slot:'q',family:'needle',phase:'buffet-nail'}});drain(g,e,(actual+Math.max(0,before-g.shield(t)))*.2);});effect(g,e,'buffetNail',{x:t.x,y:t.y,target:t.id,life:.28,maxLife:.28});};hit();}};if(i===0)pulse();else g.schedule(e,i*.2,pulse);}}}
  const b=e.state.buffetBurst;if(b){if(g.stat(e,'stun')||g.stat(e,'disarm'))delete e.state.buffetBurst;else while(b.left>0&&b.next<=g.time+1e-8){b.left--;b.next+=P.every;g.action(e,'basic',()=>strike(g,e,b.d,b.enhanced));}if(!b.left)delete e.state.buffetBurst;}
  const s=e.state.buffetR;if(s){if(g.time+1e-8>=s.until){finish(g,e);return;}if(s.next<=g.time+1e-8&&!e.state.buffetBurst){s.next+=P.rInterval;g.action(e,'basic',()=>attack(g,e,{x:e.x+s.d.x*P.rRange,y:e.y+s.d.y*P.rRange},{automatic:true}));}}

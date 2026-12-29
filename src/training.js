@@ -1,3 +1,5 @@
+import * as Buffet from './buffet.js';
+import * as Ppui from './ppui.js';
 import * as Mei from './mei.js';
 import * as AhabEgo from './ahab-ego.js';
 import * as Bough from './golden-bough.js';
@@ -21,6 +23,13 @@ import { TRAINING_25D } from './training-25d-map.js';
 
 export const SPAWN=TRAINING_25D.spawn;
 export const HAZARD=TRAINING_25D.hazard;
+export const HAZARD_RATE={min:1,max:50,step:.1,initial:3.3};
+const HAZARD_INTERVAL=.25;
+export function setHazardRate(g,value){
+ if(!g.training||!Number.isFinite(value))return false;
+ g.practice.hazardRate=Math.max(HAZARD_RATE.min,Math.min(HAZARD_RATE.max,Math.round(value*10)/10));
+ return true;
+}
 export const AREAS=TRAINING_25D.areas;
 export const MAP={bounds:TRAINING_25D.bounds,walls:TRAINING_25D.walls};
 export const spawn=()=>SPAWN;
@@ -28,20 +37,20 @@ export const hazard=()=>HAZARD;
 export const areas=()=>AREAS;
 export const bushes=()=>TRAINING_25D.bushes;
 export function lanePath(team){const p=TRAINING_25D.lane.map(p=>({...p}));return team?p.reverse():p;}
-function dummy(g,team,x,y,{hp=3000,infinite=false,mode='still',name='허수아비'}={}){
+function dummy(g,team,x,y,{hp=3000,infinite=false,mode='still'}={}){
  const e=g.makeChampion('faust',team,10+g.champions().length,'bottom');
- Object.assign(e,{x,y,player:false,name,maxHp:hp,hp,armor:0,range:10.5,damage:100,interval:1.3});
+ Object.assign(e,{x,y,player:false,name:'교육용 오뚜기 토끼',maxHp:hp,hp,armor:0,range:10.5,damage:100,interval:1.3});
  e.trainingDummy={home:{x,y},hp,infinite,mode,leash:12,respawn:5};if(infinite)e.trainingDummy.meter={kind:team===0?'healing':'damage',total:0,last:0,samples:[],groups:{},lastStarted:-Infinity};return e;
 }
 export function init(g,key,position){
- g.practice={invincible:false,noCooldown:false,infiniteAmmo:false,lineStopped:false,championAI:false};
+ g.practice={hazardRate:HAZARD_RATE.initial,autoHeal:true,invincible:false,noCooldown:false,infiniteAmmo:false,lineStopped:false,championAI:false};
  g.makeChampion(key,0,0,position);g.player=g.units.find(u=>u.player);Object.assign(g.player,spawn(g));
  const layout=TRAINING_25D;
- for(const p of layout?.infinite||[{team:0,x:23,y:40},{team:1,x:29,y:40}])dummy(g,p.team,p.x,p.y,{infinite:true,hp:10000,name:p.team?'적 무한 허수아비':'아군 무한 허수아비'});
+ for(const p of layout?.infinite||[{team:0,x:23,y:40},{team:1,x:29,y:40}])dummy(g,p.team,p.x,p.y,{infinite:true,hp:10000});
  const [pa,pb]=layout?.duel||[{team:0,x:12,y:23},{team:1,x:22,y:23}];
- const a=dummy(g,0,pa.x,pa.y,{mode:'duel',name:'아군 대치 허수아비'}),b=dummy(g,1,pb.x,pb.y,{mode:'duel',name:'적 대치 허수아비'});
+ const a=dummy(g,0,pa.x,pa.y,{mode:'duel'}),b=dummy(g,1,pb.x,pb.y,{mode:'duel'});
  a.trainingDummy.opponent=b.id;b.trainingDummy.opponent=a.id;
- const patrol=layout?.patrol||{x:62,y:18,to:28};const moving=dummy(g,1,patrol.x,patrol.y,{hp:1000,mode:'patrol',name:'이동 허수아비'});moving.trainingDummy.patrolTo=patrol.to;
+ const patrol=layout?.patrol||{x:62,y:18,to:28};const moving=dummy(g,1,patrol.x,patrol.y,{hp:1000,mode:'patrol'});moving.trainingDummy.patrolTo=patrol.to;
  makeCreeps(g);
  resetLane(g);initRivalries(g);g.log('연습장 · 우측 상단 옵션 · G 무료 상점');
 }
@@ -107,7 +116,7 @@ export function refreshOptions(g){
   if(p.key==='mei'&&p.goldenBough){p.state.meiRCharges=2;p.state.meiRReady=0;p.state.meiRQueue=[];}
   if(p.key==='yi'&&Bough.active(p)){p.state.yiCharges=2;p.state.yiReady=0;}
   p.aCd=p.qCd=p.rCd=0;delete p.state.reserve;
-  if(p.key==='ppui'){p.state.ppuiCharges=2;p.state.ppuiReady=Infinity;}
+  if(p.key==='ppui'&&!p.buffet){p.state.ppuiCharges=2;p.state.ppuiReady=Infinity;}
   if(p.key==='nelly'){p.state.knifeCharges=2;p.state.knifeReady=Infinity;p.state.qDelayUntil=0;}
   if(p.key==='sora'&&Sora.ego(g,p)){p.state.egoQCharges=2;p.state.egoQReady=Infinity;}
  }
@@ -117,15 +126,47 @@ export function beforeStep(g,dt){
  if(!g.practice.lineStopped&&g.time+1e-8>=g.practice.nextWave){g.spawnWave();g.practice.nextWave=g.time+RULES.waveEvery;}
  const p=g.player;
  const h=hazard(g);if(p.alive&&p.x>=h.x&&p.x<=h.x+h.w&&p.y>=h.y&&p.y<=h.y+h.h){
-  p.hazardTime=(p.hazardTime||0)+dt;while(p.hazardTime+1e-8>=.25){p.hazardTime-=.25;g.deal({kind:'training-floor',team:1,name:'피해 장판',x:p.x,y:p.y},p,p.maxHp*.00825,{fixed:true,proc:false});}
+  p.hazardTime=(p.hazardTime||0)+dt;while(p.alive&&p.hazardTime+1e-8>=HAZARD_INTERVAL){
+   p.hazardTime-=HAZARD_INTERVAL;
+   const amount=p.maxHp*g.practice.hazardRate/100*HAZARD_INTERVAL;
+   g.deal({kind:'training-floor',team:1,name:'피해 장판',x:p.x,y:p.y},p,amount,{fixed:true,proc:false});
+  }
  }
 }
 export function afterStep(g){
  refreshOptions(g);
  for(const e of g.champions().filter(e=>e.trainingDummy&&e.alive)){if(e.trainingDummy.infinite)e.hp=e.maxHp;if(distance(e,e.trainingDummy.home)>e.trainingDummy.leash)resetDummyPosition(g,e);}
 }
+export function canSwitchBuffet(g){
+ const p=g.player;
+ return g.training&&p.key==='ppui'&&Boolean(p.goldenBough||p.buffet);
+}
+export function switchBuffet(g){
+ if(!canSwitchBuffet(g)||!g.player.alive)return false;
+ const p=g.player;
+ g.input.fire=false;g.cancelRecall(p);
+ if(!Buffet.active(p))Buffet.transform(g,p);
+ else restorePpui(g,p);
+ refreshOptions(g);
+ return true;
+}
+function restorePpui(g,p){
+ const ratio=p.hp/p.maxHp,c=RUNTIME_CHAMPIONS.ppui;
+ delete p.buffet;delete p.buffetRescueReady;
+ // Invalidate delayed strikes even if the player immediately transforms again.
+ p.state.buffetGeneration=(p.state.buffetGeneration||0)+1;
+ for(const key of ['buffetQ','buffetBurst','buffetR','buffetWhip'])delete p.state[key];
+ if(g.buff(p,'buffetStride'))p.phaseEnemiesUntil=g.time;
+ delete p.buffs.buffetStride;
+ p.channelUntil=g.time;p.aCd=p.qCd=p.rCd=p.attackCd=0;
+ p.name=c.name;p.armor=RULES.armor[c.armor];p.range=c.range;
+ Ppui.init(g,p);
+ p.maxHp=g.maxHp(p);p.hp=p.alive?Math.max(1,p.maxHp*ratio):0;
+ p.ammo=g.ammoCap(p);p.reloadProgress=0;
+ if(p.alive)settleBody(g,p,spawn(g));
+}
 export function sellAll(g){
- if(!g.training)return false;const p=g.player;AhabEgo.end(g,p);p.augments=[];delete p.absorbedCarrier;delete p.goldenBough;for(const z of g.zones)if(z.source===p&&z.kind==='arayashiki')z.until=g.time;delete p.state.yiCharges;delete p.state.yiReady;delete p.state.meiRCharges;delete p.state.meiRReady;delete p.state.meiRQueue;delete p.buffs.donLifesteal;p.level=Math.min(p.level,Bough.maxLevel(p));p.xp=Math.min(p.xp,Bough.levelXp(Bough.maxLevel(p)));p.shields=p.shields.filter(s=>s.source!==`battery-${p.id}`);for(const u of UPGRADES)p.upgrades[u.key]=0;
+ if(!g.training)return false;const p=g.player;Buffet.cancel(g,p);if(Buffet.active(p))restorePpui(g,p);AhabEgo.end(g,p);p.augments=[];delete p.absorbedCarrier;delete p.goldenBough;for(const z of g.zones)if(z.source===p&&z.kind==='arayashiki')z.until=g.time;delete p.state.yiCharges;delete p.state.yiReady;delete p.state.meiRCharges;delete p.state.meiRReady;delete p.state.meiRQueue;delete p.buffs.donLifesteal;p.level=Math.min(p.level,Bough.maxLevel(p));p.xp=Math.min(p.xp,Bough.levelXp(Bough.maxLevel(p)));p.shields=p.shields.filter(s=>s.source!==`battery-${p.id}`);for(const u of UPGRADES)p.upgrades[u.key]=0;
  for(const k of ['augReloadStacks','augCombatAt','maskStacks','orderStacks','antimatterNext','duelStacks','duelDecay','accelDistance','accelReady'])delete p.state[k];for(const k of ['augReload','augBattleHaste','maskBoost','writtenOrder'])delete p.buffs[k];
  g.refreshEquipment(p);return true;
 }

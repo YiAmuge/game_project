@@ -218,8 +218,13 @@ export function cast(g,e,p,d,options={}){
   e.visuals.sandwichAt=g.time;
   for(let i=1;i<=SANDWICH.bites;i++)g.schedule(e,i*SANDWICH.interval,()=>g.heal(e,e,e.maxHp*.03,false));
   break;
- case 'ppui':
-  for(let i=0;i<3;i++)g.schedule(e,.1*i,()=>area(g,e,e,5,70,t=>{if(i===2)g.status(t,'root',1,.3,e);}));break;
+ case 'ppui':{
+  const form=s.buffetGeneration;
+  for(let i=0;i<3;i++)g.schedule(e,.1*i,()=>{
+   if(e.buffet&&e.state.buffetGeneration===form)area(g,e,e,5,70,t=>{if(i===2)g.status(t,'root',1,.3,e);});
+  });
+  break;
+ }
  case 'hohenheim':g.addShield(e,e.maxHp*.3,'voltage-'+e.id,3);s.voltageRate=e.maxHp*.1;break;
  case 'alisa':g.heal(e,e,e.maxHp*(.05+(s.heat||0)*.035),false);s.heat=0;break;
  case 'rudolph':{
