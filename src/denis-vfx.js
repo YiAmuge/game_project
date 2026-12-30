@@ -1,6 +1,7 @@
 import {FRAMES} from './art.js';
-export function drawDenisBody(r,c,g,e,atlas,f,{left,top,w,h}){
- if(e.key==='denis'&&(e.state.denisBurst||e.state.denisExpressionUntil>g.time))for(const key of ['denisEye','denisMouth']){const p=FRAMES[key];c.drawImage(atlas,p.x,p.y,p.w,p.h,left+p.bodyOffset[0]*w/f.w,top+p.bodyOffset[1]*h/f.h,p.w*w/f.w,p.h*h/f.h);}
+export function drawDenisBody(r,c,g,e,atlas,f,rect,original=atlas,source=f){
+ const {left,top,w,h}=rect,face=rect.face||rect;
+ if(!f.rear&&e.key==='denis'&&(e.state.denisBurst||e.state.denisExpressionUntil>g.time))for(const key of ['denisEye','denisMouth']){const p=FRAMES[key];c.drawImage(original,p.x,p.y,p.w,p.h,face.left+p.bodyOffset[0]*face.w/source.w,face.top+p.bodyOffset[1]*face.h/source.h,p.w*face.w/source.w,p.h*face.h/source.h);}
  if(e.visuals?.denisIce>g.time&&r.skillVfx){c.save();c.globalCompositeOperation='screen';c.globalAlpha*=.22;c.drawImage(r.skillVfx.tintFrame(atlas,f,'#a9e7ff'),left,top,w,h);c.restore();}
 }
 export function drawDenisScene(c,camera,g){

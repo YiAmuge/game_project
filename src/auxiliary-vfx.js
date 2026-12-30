@@ -15,7 +15,8 @@ function bodyAura(e,g){
  if(e.key==='faust'&&t-e.visuals?.observeAt<.6)return ['#ffffff',1-(t-e.visuals.observeAt)/.6];
  if(e.key==='don'&&age<.5)return ['#ff2528',1-age/.5,1,.7];
 }
-export function drawAuxBody(r,c,g,e,atlas,f,{left,top,w,h}){
+export function drawAuxBody(r,c,g,e,atlas,f,rect,source=f){
+ const {left,top,w,h}=rect;
  const aura=bodyAura(e,g);
  if(aura&&r.skillVfx){
   const [color,alpha,brightness=1,flash=0]=aura,tint=r.skillVfx.tintFrame(atlas,f,color);
@@ -33,8 +34,9 @@ export function drawAuxBody(r,c,g,e,atlas,f,{left,top,w,h}){
   for(let i=0;i<8;i++)c.drawImage(tint,left+.045*Math.cos(i*tau/8),top+.045*Math.sin(i*tau/8),w,h);
   c.restore();c.drawImage(atlas,f.x,f.y,f.w,f.h,left,top,w,h);
  }
- if(e.key==='queen'&&g.buff(e,'hateLight')){
-  c.save();c.translate(left,top);c.scale(w/f.w,h/f.h);
+ if(!f.rear&&e.key==='queen'&&g.buff(e,'hateLight')){
+  const face=rect.face||rect;
+  c.save();c.translate(face.left,face.top);c.scale(face.w/source.w,face.h/source.h);
   const shadow=c.createLinearGradient(0,104,0,188);
   for(const [n,a]of [[0,0],[.27,.97],[.46,1],[.72,1],[1,0]])shadow.addColorStop(n,'rgba(6,3,13,'+a+')');
   c.fillStyle=shadow;c.beginPath();c.ellipse(181,146,63,44,0,0,tau);c.fill();
@@ -88,15 +90,19 @@ export function drawAuxActor(c,e,g){
   }
   c.restore();
  }
- const cast=e.visualCast;
- if(e.key==='yan'&&cast?.slot==='a'&&t-cast.at<.42&&!g.buff(e,'yanDistorted')){
+ c.restore();
+}
+export function drawBrandHand(c,e,g){
+ const cast=e.visualCast,t=g.time;
+ if(cast?.slot==='a'&&t-cast.at<.42&&!g.buff(e,'yanDistorted')){
   const f=FRAMES.yanHand,a=loadAtlas(f.sheet);
   if(a.complete&&a.naturalWidth){
+   c.save();c.translate(e.x,e.y-1);
    c.globalAlpha*=Math.min(1,(cast.at+.42-t)*8);c.rotate(cast.angle);
    c.drawImage(a,f.x,f.y,f.w,f.h,-.45,-.56,1.6,1.6*f.h/f.w);
+   c.restore();
   }
  }
- c.restore();
 }
 function circle(c,cam,p,r,stroke,fill){
  c.beginPath();

@@ -5,7 +5,7 @@ import {createHash} from 'node:crypto';
 import {Game} from '../src/game.js';
 import {FRAMES,ATLAS_FILES,spriteHeight,visualForm} from '../src/art.js';
 import {JAMILA_FRAMES} from '../src/jamila-sprites.js';
-import {equipmentPose,jamilaWeaponPose,weaponGeometry,weaponOrientation} from '../src/weapon-art.js';
+import {carriedWeapon,equipmentPose,jamilaWeaponPose,weaponGeometry,weaponOrientation} from '../src/weapon-art.js';
 import {gripAppearance,gripLayout} from '../src/weapon-grips.js';
 import {feetOffset} from '../src/projection-25d.js';
 import {decodePNG} from '../tools/png.mjs';
@@ -32,12 +32,17 @@ test('black round glove positions touch both handles and coincide with the rotat
   const m=weaponGeometry(asset,length),hands=gripLayout('jamila',asset,m,pivot);assert.equal(hands.length,asset==='jamilaRifle'?2:1);near(hands[0].x,0);near(hands[0].y-gripY*m.height*m.scale,0);
  }
 });
-test('tactical uses the shared swing pose, returns to rifle after the cut and dims only during reload',()=>{
+test('tactical uses the shared swing pose, returns to rifle after retreat and dims only during reload',()=>{
  const g=new Game('jamila','bottom',{mode:'training'}),e=g.player;
  assert.equal(jamilaWeaponPose(g,e).asset,'jamilaRifle');e.state.lcaReload={progress:.2};near(jamilaWeaponPose(g,e).dim,.5);delete e.state.lcaReload;
  e.state.jamilaQ={phase:'dash',d:{x:1,y:0},angle:0};assert.equal(jamilaWeaponPose(g,e).asset,'jamilaKopis');
  e.state.jamilaQ.phase='slash';e.state.jamilaQ.slashAt=g.time;g.time+=.07;assert.equal(jamilaWeaponPose(g,e).mode,'swing');assert.ok(jamilaWeaponPose(g,e).trail);
- e.state.jamilaQ.phase='retreat';assert.equal(jamilaWeaponPose(g,e).asset,'jamilaRifle');
+ e.state.jamilaQ.phase='retreat';assert.equal(jamilaWeaponPose(g,e).asset,'jamilaKopis');
+ assert.equal(carriedWeapon(g,e),'jamilaRifle');
+ delete e.state.jamilaQ;
+ assert.equal(jamilaWeaponPose(g,e).asset,'jamilaRifle');
+ assert.equal(carriedWeapon(g,e),'jamilaKopis');
+ assert.equal(carriedWeapon(g,{...e,lcaTrooper:true}),null);
 });
 test('troopers retain champion proportions and grounded feet without a second weapon',()=>{
  const g=new Game('jamila','bottom',{mode:'training'});g.cast(g.player,'r',g.player);g.step(.25);const u=g.units.find(e=>e.lcaTrooper);

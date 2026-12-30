@@ -22,7 +22,7 @@ export async function inspectRuntime(root) {
     for (const entry of await readdir(resolve(root, folder), { withFileTypes: true })) {
       const path = `${folder}/${entry.name}`;
       if (entry.isDirectory()) await collect(path);
-      else if (/\.(js|json|css|png|svg)$/.test(entry.name)) files.add(path);
+      else if (/\.(js|json|css|png|webp|svg)$/.test(entry.name)) files.add(path);
     }
   }
   try { await collect('src'); } catch { problem('src', '게임 소스 폴더를 읽을 수 없습니다'); }
@@ -33,6 +33,7 @@ export async function inspectRuntime(root) {
       if (/\.(js|json|html|css)$/.test(path)) {
         const source = await readFile(absolute, 'utf8');
         if (path === 'src/main.js' && source.includes('./src/roster.json')) files.add('src/roster.json');
+        if (path === 'src/champion-motion.js') for (const side of ['front','back']) files.add(`src/assets/champion-${side}.webp`);
         if (path === 'src/art.js') for (const name of ['champions','champions-extra','champions-v05','champions-v06','champions-v08','champions-v10','champions-v12','champions-v13','champions-v17','champions-v36','weapons-v36']) files.add(`src/assets/${name}.png`);
         if (path.endsWith('.json')) JSON.parse(source);
         if (path.endsWith('.js')) {

@@ -1,4 +1,4 @@
-import {drawAuxActor,drawAuxBody} from './auxiliary-vfx.js';
+import {drawAuxActor,drawAuxBody,drawBrandHand} from './auxiliary-vfx.js';
 import {drawBuffetBody} from './buffet-vfx.js';
 import {drawDenisBody,drawDenisScene} from './denis-vfx.js';
 import {drawNikolaiScene,drawNikolaiBody} from './nikolai-vfx.js';
@@ -40,8 +40,9 @@ import { Camera } from './camera.js';
 import { Renderer25D } from './render-25d.js';
 import{cameraView as queenCameraView}from'./queen.js';
 import { FRAMES, THEMES, loadAtlas,visualForm,spriteHeight } from './art.js';
-import { drawEquipment,drawBackEquipment,equipmentPose,spriteOrigin,orientWeapon,equippedWeapon } from './weapon-art.js';
-import{bodyFacing}from'./champion-pose.js';
+import { drawEquipment,drawBackEquipment,carriedWeapon,equipmentPose,spriteOrigin,orientWeapon,equippedWeapon } from './weapon-art.js';
+import { ChampionMotion, bodyFrame } from './champion-motion.js';
+import { bodyFacing } from './champion-pose.js';
 import{attackGuideOpacity}from'./attack-guide.js';
 import { draw as bossPattern } from './boss-patterns.js';
 import { draw as creepPattern } from './creep-patterns.js';
@@ -49,7 +50,7 @@ import { targetingPreview } from './targeting.js';
 import { overheadY,championHud, championEffects, championGroundEffects, chargePreview, orderMark, threatRanges } from './overlays.js';
 
 export class Renderer {
-  constructor(canvas) {this.canvas=canvas;this.ctx=canvas.getContext('2d');this.camera=new Camera();this.atlas=loadAtlas();this.atlasExtra=loadAtlas(1);this.atlasV05=loadAtlas(2);this.atlasV06=loadAtlas(3);this.atlasV08=loadAtlas(4);this.atlasV10=loadAtlas(5);this.atlasV12=loadAtlas(6);this.atlasV13=loadAtlas(7);this.atlasV17=loadAtlas(8);this.atlasV36=loadAtlas(9);this.weaponAtlas=loadAtlas(10);this.clerkAtlas=loadAtlas(11);this.minionAtlas=loadAtlas(12);this.needleAtlas=loadAtlas(13);this.bossAtlas=loadAtlas(14);this.worldAtlas=loadAtlas(16);this.ultimateWeaponAtlas=loadAtlas(18);this.scale=1;this.ox=0;this.oy=0;this.resize();}
+  constructor(canvas) {this.motionArt=new ChampionMotion();this.canvas=canvas;this.ctx=canvas.getContext('2d');this.camera=new Camera();this.atlas=loadAtlas();this.atlasExtra=loadAtlas(1);this.atlasV05=loadAtlas(2);this.atlasV06=loadAtlas(3);this.atlasV08=loadAtlas(4);this.atlasV10=loadAtlas(5);this.atlasV12=loadAtlas(6);this.atlasV13=loadAtlas(7);this.atlasV17=loadAtlas(8);this.atlasV36=loadAtlas(9);this.weaponAtlas=loadAtlas(10);this.clerkAtlas=loadAtlas(11);this.minionAtlas=loadAtlas(12);this.needleAtlas=loadAtlas(13);this.bossAtlas=loadAtlas(14);this.worldAtlas=loadAtlas(16);this.ultimateWeaponAtlas=loadAtlas(18);this.scale=1;this.ox=0;this.oy=0;this.resize();}
   resize() {
     const r=this.canvas.getBoundingClientRect(),dpr=Math.min(window.devicePixelRatio||1,2);
     this.canvas.width=Math.round(r.width*dpr);this.canvas.height=Math.round(r.height*dpr);
@@ -188,16 +189,31 @@ export class Renderer {
     if(!this.billboardPass){c.beginPath();c.ellipse(e.x,e.y+.2,.65,.25,0,0,Math.PI*2);c.fillStyle='#06131599';c.fill();this.circle(e.x,e.y,.67,null,e.player?'#f2d98e':team,.07);}
     if(!this.billboardPass&&game.shield(e)>0)this.circle(e.x,e.y-.65,1.05,'#9fc9d711','#c8e4df99',.055);
     if(!this.billboardPass&&(game.buff(e,'marks')||game.buff(e,'resolve')))this.circle(e.x,e.y,1,null,'#d9be78aa',.09);
-    drawBackEquipment(this,e,game,{lift:championPresentation(game,e).lift});
-    const visual=visualForm(game,e),f=FRAMES[visual],h=spriteHeight(visual)*(e.state.bloodfiend?1.15:1),w=f?h*f.w/f.h:1.25,left=-w*(f?.foot?.[0]??.5),top=-h*(f?.foot?.[1]??1),atlas=this.atlasFor(visual);
-    c.save();const appearance=championPresentation(game,e),origin=spriteOrigin(game,e,appearance.lift);c.globalAlpha*=appearance.dim;if(appearance.frozen)c.filter='grayscale(.6) sepia(.2) hue-rotate(155deg) brightness(1.12)';c.translate(origin.x,origin.y);
+    const visual=visualForm(game,e),source=FRAMES[visual],original=this.atlasFor(visual);
+    const step=this.motionArt?.sample(game,e,visual,angle);
+    const appearance=championPresentation(game,e);
+    const height=spriteHeight(visual)*(e.state.bloodfiend?1.15:1);
+    const body=source&&original.complete&&original.naturalWidth
+      ? bodyFrame(this.motionArt,step,visual,source,original,height) : null;
+    // Held weapons stay on the far side of a rear-facing body, even during a swing.
+    const rear=body?.f.rear;
+    const showCarried=rear&&carriedWeapon(game,e);
+    if(!showCarried)drawBackEquipment(this,e,game,{lift:appearance.lift});
+    if(rear)this.weapon(e,game);
+    c.save();const origin=spriteOrigin(game,e,appearance.lift);c.globalAlpha*=appearance.dim;if(appearance.frozen)c.filter='grayscale(.6) sepia(.2) hue-rotate(155deg) brightness(1.12)';c.translate(origin.x,origin.y);
     if(e.motion?.actionTag==='soraQ'){
       const t=Math.min(1,e.motion.elapsed/e.motion.minDuration);
-      c.translate(0,-h/2);c.rotate((e.motion.dx<0?-1:1)*Math.PI*2*t*t*(3-2*t));c.translate(0,h/2);
+      c.translate(0,-height/2);c.rotate((e.motion.dx<0?-1:1)*Math.PI*2*t*t*(3-2*t));c.translate(0,height/2);
     }
-    const lean=meiRushLean(game,e);if(lean.x||lean.y)c.transform(1,0,-lean.x,1-lean.y,0,0);if((Math.cos(angle)<0)!==Boolean(f?.mirror))c.scale(-1,1);
-    if(f&&atlas.complete&&atlas.naturalWidth){
-      c.imageSmoothingEnabled=false;c.drawImage(atlas,f.x,f.y,f.w,f.h,left,top,w,h);drawAuxBody(this,c,game,e,atlas,f,{left,top,w,h});drawDenisBody(this,c,game,e,atlas,f,{left,top,w,h});drawBuffetBody(this,c,game,e,atlas,f,{left,top,w,h});drawResentmentBody(c,game,e,f,atlas,{left,top,w,h});drawNikolaiBody(this,c,game,e,atlas,f,{left,top,w,h});
+    const lean=meiRushLean(game,e);if(lean.x||lean.y)c.transform(1,0,-lean.x,1-lean.y,0,0);if((Math.cos(angle)<0)!==Boolean(source?.mirror))c.scale(-1,1);
+    if(body){
+      const {atlas,f,left,top,w,h}=body;
+      c.imageSmoothingEnabled=false;c.drawImage(atlas,f.x,f.y,f.w,f.h,left,top,w,h);
+      drawAuxBody(this,c,game,e,atlas,f,body,source);
+      drawDenisBody(this,c,game,e,atlas,f,body,original,source);
+      drawBuffetBody(this,c,game,e,atlas,f,body);
+      drawResentmentBody(c,game,e,f,atlas,body);
+      drawNikolaiBody(this,c,game,e,atlas,f,body);
       if(e.key==='maxim'&&e.state.maximQ&&this.skillVfx){c.save();c.globalCompositeOperation='screen';c.globalAlpha*=.14;c.shadowColor='#f5a13d';c.shadowBlur=8;c.drawImage(this.skillVfx.tintFrame(atlas,f,'#f5a13d'),left,top,w,h);c.restore();}
       if(meiRushGlow(game,e)>0&&this.skillVfx){c.save();c.globalCompositeOperation='screen';c.globalAlpha*=meiRushGlow(game,e);c.shadowColor='#ff5122';c.shadowBlur=18*meiRushGlow(game,e)/.65;c.drawImage(this.skillVfx.tintFrame(atlas,f,'#ff5221'),left,top,w,h);c.restore();}
       if(e.key==='alisa'&&e.state.detonatesAt>game.time&&this.skillVfx){c.save();c.globalAlpha*=.15+.65*Math.max(0,Math.min(1,(game.time-e.state.detonationAt)/2));c.drawImage(this.skillVfx.tintFrame(atlas,f,'#f25934'),left,top,w,h);c.restore();}
@@ -205,12 +221,14 @@ export class Renderer {
       if(e.visuals?.ampule?.until>game.time&&this.skillVfx){c.save();c.globalCompositeOperation='multiply';c.globalAlpha*=.65*Math.min(1,(e.visuals.ampule.until-game.time)/.35);c.drawImage(this.skillVfx.tintFrame(atlas,f,'#22c65e'),left,top,w,h);c.restore();}
       if(appearance.frozen&&this.skillVfx){c.save();c.globalAlpha*=.28;c.drawImage(this.skillVfx.tintFrame(atlas,f,'#a7d0e5'),left,top,w,h);c.restore();}
       const light=this.skillVfx?.lightAt(e);if(light?.strength>.01){c.save();c.globalCompositeOperation='lighter';c.globalAlpha*=light.strength;c.drawImage(this.skillVfx.tintFrame(atlas,f,light.color),left,top,w,h);c.restore();}
-      if(e.key==='myo'&&game.buff(e,'rabbitFrenzy'))drawEyeGlow(c,f,{left,top,w,h},game.time);
+      if(!f.rear&&e.key==='myo'&&game.buff(e,'rabbitFrenzy'))drawEyeGlow(c,source,body.face||body,game.time);
     }
     else {c.fillStyle=def.color;c.fillRect(-.42,-1.8,.84,.8);c.fillStyle='#273642';c.fillRect(-.38,-1,.76,1);}
     c.restore();
     if(e.naturalHealing){this.text('+',e.x+.85,e.y-1.6+Math.sin(game.time*5)*.1,'#a4e9a1',.55);if(!this.billboardPass)this.circle(e.x,e.y,.8,null,'#a3d89766',.05);}
-    this.weapon(e,game);drawAuxActor(c,e,game);drawDeploymentGlow(c,e,game);
+    if(showCarried)drawBackEquipment(this,e,game,{lift:appearance.lift,rear:true});
+    if(!rear)this.weapon(e,game);
+    drawAuxActor(c,e,game);drawDeploymentGlow(c,e,game);
     c.restore();
 
     if(e.player&&inBush)this.text(e.revealedUntil>game.time?'노출 중':'푸른연기 은닉',e.x,e.y+.8,'#a9d890',.32);
@@ -294,6 +312,7 @@ export class Renderer {
     c.save();c.setTransform(this.dpr,0,0,this.dpr,0,0);if(arayashiki){c.shadowColor='#ffffff';c.shadowBlur=8;}drawRibbon(c,sections,arayashiki?'#ffffff':e.key==='gahwan'&&part.startsWith('skill-')?'#e92a4c':combatStyle(e.key,game,e,{kind:'basic'}).color);c.restore();
   }
   weapon(e,game){
+    if(e.key==='yan')drawBrandHand(this.ctx,e,game);
     if(drawEquipment(this,e,game,{lift:championPresentation(game,e).lift}))return;
     if(e.key==='kim'&&e.state.swordGrab?.until>game.time)return;
     const c=this.ctx,style=game.attackStyle(e),swing=(game.time-(e.attackAt??-10))/.3,attacking=swing>=0&&swing<1,slash=['slash','sweep'].includes(style),side=(e.attackSerial||0)%2?1:-1;

@@ -347,15 +347,31 @@ export function gregorCenterline(u){
  const i=Math.max(0,GREGOR_SPINE.findIndex(([x])=>x>=u)-1),a=GREGOR_SPINE[i],b=GREGOR_SPINE[i+1]||a;return a[1]+(b[1]-a[1])*(u-a[0])/Math.max(.001,b[0]-a[0]);
 }
 export const myoFiring=(g,e)=>e.key==='myo'&&e.castSlot==='q'&&g.time-(e.castAt??-99)>=0&&g.time-e.castAt<.5;
-export function drawBackEquipment(r,e,g,{lift=0}={}){
+// Only carried gear belongs on top of a back view. Held blades, fists and guns
+// are occluded by the body, including during a tactical attack.
+export function carriedWeapon(g,e){
+ if(e.key==='jamila'&&!e.lcaTrooper)return e.state.jamilaQ?'jamilaRifle':'jamilaKopis';
+ if(e.key==='myo'&&!myoFiring(g,e))return 'myoRifle';
+ return null;
+}
+export function drawBackEquipment(r,e,g,{lift=0,rear=false}={}){
  if(e.buffet)return;
  if(e.state.kromerHeldBy)return;
  if(e.key==='mei'){drawMeiFists(r,e,g,lift,'back');return;}
  if(e.key==='heathcliff'&&g.buff(e,'heathUlt')){drawHeathSweep(r,e,g,lift,'back');return;}
  if(e.key==='nosferatu'&&g.buff(e,'bloodfiend')){drawBloodSweep(r,e,g,lift,'back');return;}
- if(e.key==='jamila'){if(e.lcaTrooper)return;const p=equipmentPose(g,e,lift),c=r.ctx,q=Boolean(e.state.jamilaQ&&e.state.jamilaQ.phase!=='retreat');c.save();c.translate(p.origin.x,p.origin.y-.95);c.scale(p.flip,1);drawWeapon(c,q?'jamilaRifle':'jamilaKopis',q?2.1:1.75,{x:q?.06:.32,rotation:q?.95:1.05,pivot:.5,disabled:Boolean(g.stat(e,'disarm')&&!e.status.disarm?.hideVisual)});c.restore();return;}
- if(e.key!=='myo'||myoFiring(g,e))return;
- const p=equipmentPose(g,e,lift),c=r.ctx;c.save();c.translate(p.origin.x,p.origin.y-.95);c.scale(p.flip,1);drawWeapon(c,'myoRifle',2.1,{x:.06,rotation:.95,pivot:.5,disabled:Boolean(g.stat(e,'disarm')&&!e.status.disarm?.hideVisual)});c.restore();
+ const asset=carriedWeapon(g,e);
+ if(!asset)return;
+ const p=equipmentPose(g,e,lift),c=r.ctx,blade=asset==='jamilaKopis';
+ // The stock or hilt rests by the shoulder and the opposite end crosses the hip.
+ const mount=rear
+  ? {x:0,y:.025,rotation:blade?.75:.79}
+  : blade?{x:.32,rotation:1.05}:{x:.06,rotation:.95};
+ c.save();c.translate(p.origin.x,p.origin.y-.95);c.scale(p.flip,1);
+ drawWeapon(c,asset,blade?1.75:2.1,{
+  ...mount,pivot:.5,disabled:Boolean(g.stat(e,'disarm')&&!e.status.disarm?.hideVisual)
+ });
+ c.restore();
 }
 export function weaponGeometry(key,length){
  const f=FRAMES[key];if(!f)return null;const angle=f.rotation||0,baseW=f.w,baseH=f.h;
@@ -409,7 +425,7 @@ export function myoRiflePose(g,e,p=equipmentPose(g,e)){
 }
 export function denisWeaponPose(g,e,p=equipmentPose(g,e)){const shot=e.state.denisShot,age=g.time-(shot?.at??-99),recoil=age>=0&&age<.16?Math.sin(age/.16*Math.PI)*(shot.heavy?.24:.13):0;return{hand:p.right,angle:p.attacking?(e.attackFacing??p.facing):p.facing,thrust:-recoil,gripY:.16};}
 export function jamilaWeaponPose(g,e,p=equipmentPose(g,e)){
- const q=e.state.jamilaQ;if(q&&q.phase!=='retreat'){const progress=q.phase==='slash'?Math.max(0,Math.min(1,(g.time-q.slashAt)/.2)):0;return {asset:'jamilaKopis',length:1.75,hand:p.right,angle:q.angle+(q.phase==='slash'?(swingProgress(progress)-.5)*Math.PI:0),mode:q.phase==='slash'?'swing':null,progress,thrust:0,trail:q.phase==='slash',dim:1,gripY:-.02};}
+ const q=e.state.jamilaQ;if(q&&!e.lcaTrooper){const progress=q.phase==='slash'?Math.max(0,Math.min(1,(g.time-q.slashAt)/.2)):0;return {asset:'jamilaKopis',length:1.75,hand:p.right,angle:q.angle+(q.phase==='slash'?(swingProgress(progress)-.5)*Math.PI:0),mode:q.phase==='slash'?'swing':null,progress,thrust:0,trail:q.phase==='slash',dim:1,gripY:-.02};}
  const age=g.time-(e.attackAt??-99),active=age>=0&&age<.14,pulse=active?1-age/.14:0,shake=Math.sin(age*155)*.018*pulse;return {asset:'jamilaRifle',length:2.25,hand:{x:p.right.x+shake,y:p.right.y+Math.cos(age*133)*.012*pulse},angle:(active?e.attackFacing:p.facing)??p.facing,mode:null,thrust:(.09-Math.sin(age*90)*.045)*pulse,trail:false,dim:e.state.lcaReload?.5:1,gripY:.3};
 }
 export function ezraWeaponPose(g,e,p=equipmentPose(g,e),camera){

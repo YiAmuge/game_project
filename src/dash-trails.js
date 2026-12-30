@@ -1,6 +1,7 @@
 import { renderAnchor,leapLift,leapOpacity } from './projection-25d.js';
 import { combatStyle } from './combat-style.js';
 import { FRAMES,visualForm,spriteHeight } from './art.js';
+import { bodyFrame } from './champion-motion.js';
 import { drawRibbon } from './weapon-trails.js';
 
 export const DASH_TRAIL_FRAMES=5,DASH_TRAIL_FADE=.18;
@@ -43,9 +44,11 @@ export class DashTrails {
   drawRibbon(c,dashSections(h.samples,g.time,camera,{fadeDuration:look.fade||DASH_TRAIL_FADE}).map(s=>({...s,alpha:Math.min(.8,s.alpha*look.ribbon)})),color);
   for(let i=0;i<h.samples.length-1;i++){
    const p=h.samples[i],f=FRAMES[p.visual],atlas=renderer.atlasFor(p.visual);if(!f||!atlas.complete||!atlas.naturalWidth)continue;
-   const t=(i+1)/h.samples.length,scale=look.fullSize?1:.38+.62*t,height=spriteHeight(p.visual)*camera.scale*scale,width=height*f.w/f.h,at=camera.worldToScreen(p,.075);
+   const t=(i+1)/h.samples.length,scale=look.fullSize?1:.38+.62*t,height=spriteHeight(p.visual)*camera.scale*scale,at=camera.worldToScreen(p,.075);
+   const step={view:Math.sin(p.facing)<-.12?'back':'front',frame:-1};
+   const body=bodyFrame(renderer.motionArt,step,p.visual,f,atlas,height);
    c.save();c.globalAlpha=look.opacity*t**1.5*fade*(p.opacity??1);c.translate(at.x,at.y-p.height*camera.scale);if((Math.cos(p.facing)<0)!==Boolean(f.mirror))c.scale(-1,1);
-   c.drawImage(vfx.tintFrame(atlas,f,color),-width*(f.foot?.[0]??.5),-height*(f.foot?.[1]??1),width,height);c.restore();
+   c.drawImage(vfx.tintFrame(body.atlas,body.f,color),body.left,body.top,body.w,body.h);c.restore();
   }
   if(look.wind&&e.motion===h.motion&&!e.motion.forced)this.wind(c,camera,e,g);
  }
